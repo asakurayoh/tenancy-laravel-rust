@@ -92,7 +92,7 @@ To verify credentials without signing anyone in (for example, on an API route or
 
 Laravel's `auth.attempt(..)` and `auth.validate(..)` throttle to five attempts per minute by default under `login:{max}:{millis}:{email}|{network}` (an IPv4 address or an IPv6 `/64` network), and `TwoFactor` throttles under `two_factor:{purpose}:{type}:{id}`, both with no tenant in the key. With a [tenant store](/guide/cache#tenant-stores) as your default, the store puts the tenant in the key, so it's fine. With the database cache store in `database` or `schema` isolation, those counts are kept in the tenant's own database, so it's fine too. On a store every tenant shares, such as Redis or Laravel's `database` store with `rows` isolation, two tenants with a user `ada@example.com` (or matching user IDs for two-factor codes) share one count. A successful login at one tenant then clears the count at the other: someone who can sign in to their own tenant with that email can keep guessing the password at yours.
 
-On a shared store, count login attempts yourself with the tenant in the key and `ip_network()` for IPv6 `/64` grouping. This is Laravel's [clearing attempts](https://github.com/laravel/rust-framework/blob/0.x/docs/rate-limiting.md#clearing-attempts) example, with `tenancy::cache::key` added:
+The simplest fix is a tenant store. If you must keep a shared store, also count login attempts yourself with the tenant in the key and `ip_network()` for IPv6 `/64` grouping. This is Laravel's [clearing attempts](https://github.com/laravel/rust-framework/blob/0.x/docs/rate-limiting.md#clearing-attempts) example, with `tenancy::cache::key` added:
 
 ```rust
 let key = tenancy::cache::key(&format!(
@@ -105,6 +105,8 @@ rate_limit::attempt(&key, Limit::per_minute(5)).await??;
 auth.attempt(&login.email, &login.password).await?;
 rate_limit::clear(&key).await?;
 ```
+
+Your own count stops the guessing, because another tenant can't clear it. It doesn't turn Laravel's count off, so failed logins at one tenant can still briefly lock out the same email from the same network at another. Two-factor codes need a count of their own in the same way. Only a tenant store keeps Laravel's own counts apart.
 
 ## Constructing work centrally
 

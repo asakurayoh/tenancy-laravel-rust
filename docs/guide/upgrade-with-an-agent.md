@@ -23,7 +23,7 @@ Upgrade this application from tenancy-laravel-rust 0.25 to 0.26 and Laravel Rust
    - Check PostgreSQL `table.ip_address(..)` migrations against `String` model fields (0.6 creates `inet` on fresh migrations).
 
 2. Check throttling, stateful APIs, tokens, and AI tables.
-   - Login throttling is now on by default for `auth.attempt` and `auth.validate`, and `TwoFactor` throttles under `two_factor:...`, both on the default cache without the tenant. On a shared cache store (or `database` in `rows` mode), switch to a tenant cache store or count attempts yourself with `tenancy::cache::key`.
+   - Login throttling is now on by default for `auth.attempt` and `auth.validate`, and `TwoFactor` throttles under `two_factor:...`, both on the default cache without the tenant. On a shared cache store (or `database` in `rows` mode), switch to a tenant cache store. If that isn't possible, also count attempts yourself with `tenancy::cache::key`; Laravel's shared count stays on.
    - If the app enables `middleware.stateful_api()`, verify cross-tenant session isolation on `api` routes and note that central-domain `api` requests carrying both a session cookie and a tenant header, or a tenant's Origin (with TENANCY_ORIGIN=true), are refused with 403 (bearer-token requests stay stateless).
    - If the app adopts `auth.tokens()`, put `laravel::auth::tokens_table!()` in tenant migrations (with `belongs_to_tenant` in `rows` mode) and run token pruning per tenant.
    - Note that `laravel::ai::tables!()` now uses MySQL-safe index names on all drivers in Laravel Rust 0.6.0.
