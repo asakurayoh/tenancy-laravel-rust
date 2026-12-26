@@ -131,6 +131,12 @@ The session that was replaced is ended, the way Laravel ends a session when its 
 
 Read requests continue as a guest with the fresh empty session. State-changing requests like `POST` are refused with Laravel's `TokenMismatch` error, the same `403` response, with an `X-CSRF-Error: token-mismatch` header, that a stale CSRF token gets. They were built for a different session. If you redirect expired Inertia forms back with `errors.render(|_: &TokenMismatch, ..|)`, these requests get the same redirect.
 
+### Sessions on API routes
+
+If you turn on Laravel's `middleware.stateful_api()`, your `api` routes read the browser's session too. The same rules apply there: a session that started at one tenant isn't accepted at another tenant or on a central domain.
+
+On a central domain, Laravel starts that session before the package reads the tenant header or `Origin`. A request that carries a session cookie and also names a tenant, by `TENANCY_HEADER` or by a tenant's `Origin` with `TENANCY_ORIGIN=true`, gets a `403`. Send a bearer token in the `Authorization` header instead, which keeps the request stateless, or call the API on the tenant's own domain.
+
 ## Tenant routes and central routes
 
 Identification decides *which* tenant a request belongs to, but it does not hide central pages on tenant subdomains or tenant pages on central domains. Use route middleware to restrict routes to one or the other:

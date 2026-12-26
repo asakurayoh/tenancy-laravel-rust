@@ -1197,13 +1197,13 @@ impl CacheWalk<'_> {
             return;
         }
         // Laravel keeps unique-job locks in the store that holds locks, and its password reset
-        // tokens and login throttles with the values.
+        // tokens and login and two-factor throttles with the values.
         let built_ins = if locks && self.queue_uses_default {
-            "Laravel's own password reset tokens, login throttles and unique-job locks are kept \
-             there too, under keys that don't name the tenant"
+            "Laravel's own password reset tokens, login and two-factor throttles, and unique-job \
+             locks are kept there too, under keys that don't name the tenant"
         } else {
-            "Laravel's own password reset tokens and login throttles are kept there too, under \
-             keys that don't name the tenant"
+            "Laravel's own password reset tokens, and login and two-factor throttles, are kept \
+             there too, under keys that don't name the tenant"
         };
         let (code, message) = if through.is_some() && self.apart_before {
             (

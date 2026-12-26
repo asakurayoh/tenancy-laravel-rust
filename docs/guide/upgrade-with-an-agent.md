@@ -6,6 +6,32 @@ If you prefer to apply the changes yourself, or want the full details for each c
 
 For repeat upgrades, [install the `upgrading-tenancy` skill](/guide/agent-skills#upgrade-tenancy) once. Then ask your agent to upgrade tenancy.
 
+## To 0.26 from 0.25
+
+This prompt upgrades your application from tenancy `0.25` to `0.26` and from Laravel Rust `0.5` to `0.6` together, applies both upgrade guides, checks login/two-factor throttling and stateful API session scoping, and updates the optional queue component tag if used.
+
+```text
+Upgrade this application from tenancy-laravel-rust 0.25 to 0.26 and Laravel Rust 0.5 to 0.6 together. Follow these steps in order. Never run migrations or SQL against production or staging databases, never edit secrets in .env files, never print secrets or credentials, and do not deploy. See https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/upgrade#to-0-26-from-0-25 for full details.
+
+0. Check versions and update together.
+   Read Cargo.toml and Cargo.lock. If tenancy-laravel-rust is older than 0.25, apply the earlier prompts in order first. Otherwise update laravel-rust to "0.6" (keeping existing features) and tenancy-laravel-rust to "0.26" together. If the workspace patches laravel-rust-queue from tenancy-laravel-rust tag v0.23.0, pin laravel-rust to "=0.6.0" and move the patch tag to "v0.26.0". Run `cargo update -p laravel-rust -p tenancy-laravel-rust` (and `-p laravel-rust-queue` if patched) and read Laravel Rust 0.6's docs/upgrade.md. No new tenancy migration is required; rolling back to Laravel Rust 0.5 requires rolling back to tenancy 0.25 together.
+
+1. Apply Laravel Rust 0.6 breaking changes.
+   - Rename `isolation_lock_expires_at` to `isolated_for` on every isolated command, including commands registered with `.tenant_command`.
+   - Check `#[model]` structs without `table = "..."`, `.constrained()`, `resource!`, `.plural()`, and `.singular()` for changed plural/singular names; add explicit `#[model(table = "...")]` or `.references("...")` where an existing table name changed.
+   - Replace `RelationCount` with `RelationAggregate<u64>`, update exhaustive struct literals for `S3Disk`, `Mail`, `Anthropic`, `Cloud`, and AI SDK types (`Step`, `StepResponse`, `ProviderError`, `Event::StreamStart`), check `#[derive(Authenticatable)]` models for `fn token_can` or `two_factor` fields, and fix any scalar `#[validate(distinct)]`.
+   - Check PostgreSQL `table.ip_address(..)` migrations against `String` model fields (0.6 creates `inet` on fresh migrations).
+
+2. Check throttling, stateful APIs, tokens, and AI tables.
+   - Login throttling is now on by default for `auth.attempt` and `auth.validate`, and `TwoFactor` throttles under `two_factor:...`, both on the default cache without the tenant. On a shared cache store (or `database` in `rows` mode), switch to a tenant cache store or count attempts yourself with `tenancy::cache::key`.
+   - If the app enables `middleware.stateful_api()`, verify cross-tenant session isolation on `api` routes and note that central-domain `api` requests carrying both a session cookie and a tenant header, or a tenant's Origin (with TENANCY_ORIGIN=true), are refused with 403 (bearer-token requests stay stateless).
+   - If the app adopts `auth.tokens()`, put `laravel::auth::tokens_table!()` in tenant migrations (with `belongs_to_tenant` in `rows` mode) and run token pruning per tenant.
+   - Note that `laravel::ai::tables!()` now uses MySQL-safe index names on all drivers in Laravel Rust 0.6.0.
+
+3. Verify locally and report back.
+   Run `cargo fmt --check`, `cargo clippy --all-targets`, the app's test suite on its real isolation mode, and `laravel tenants:check --json` on a disposable database. If using the optional queue component, verify one `laravel-rust-queue` 0.6.0 crate at `tag=v0.26.0` with `cargo tree --locked -i laravel-rust-queue`. Report versions changed, files updated, findings, and the deploy/rollback plan.
+```
+
 ## To 0.25 from 0.24
 
 ```text

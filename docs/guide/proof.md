@@ -65,7 +65,7 @@ The caller's language stays isolated per scope and carries to queued workers alo
 
 ## Optional AI features
 
-These tests use tenant migrations (with shorter index names on MySQL for Laravel Rust `0.5.0`) and fake provider responses. They cover separate databases and schemas; shared tables need your own row-level security policies on both conversation tables.
+These tests use `laravel::ai::tables!()` in tenant migrations and fake provider responses. They cover separate databases and schemas; shared tables need your own row-level security policies on both conversation tables.
 
 - [`a_user_cannot_resume_or_prune_another_tenants_conversation`](https://github.com/sitefinitysteve/tenancy-laravel-rust/blob/main/tests/ai.rs)
 - [`identical_embedding_requests_hit_only_the_callers_tenant_cache`](https://github.com/sitefinitysteve/tenancy-laravel-rust/blob/main/tests/ai.rs)
@@ -256,6 +256,7 @@ These run on PostgreSQL with `TENANCY_TEST_ROWS_SERVER`, as an ordinary role.
 - [`a_central_session_isnt_taken_at_a_tenant`](https://github.com/sitefinitysteve/tenancy-laravel-rust/blob/main/tests/isolation.rs)
 - [`a_session_can_be_kept_in_the_tenant_its_path_names`](https://github.com/sitefinitysteve/tenancy-laravel-rust/blob/main/tests/isolation.rs)
 - [`a_request_that_writes_is_refused_with_another_tenants_session`](https://github.com/sitefinitysteve/tenancy-laravel-rust/blob/main/tests/isolation.rs)
+- [`a_stateful_api_session_stays_on_the_tenant_it_began_on`](https://github.com/sitefinitysteve/tenancy-laravel-rust/blob/main/tests/isolation.rs): `stateful_api()` sessions stay on their tenant, and central sessions with a tenant header get `403`
 - [`an_impersonation_token_signs_in_once_at_its_own_tenant`](https://github.com/sitefinitysteve/tenancy-laravel-rust/blob/main/tests/http.rs)
 - [`an_impersonation_token_says_who_is_impersonating`](https://github.com/sitefinitysteve/tenancy-laravel-rust/blob/main/tests/http.rs)
 - [`a_sign_in_link_from_central_signs_in_at_the_tenants_domain`](https://github.com/sitefinitysteve/tenancy-laravel-rust/blob/main/tests/http.rs): its impersonator isn't taken for a later sign-in's

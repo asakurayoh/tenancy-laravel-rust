@@ -28,7 +28,7 @@ Multi-tenancy for [Laravel Rust](https://laravel.com/rust/docs) applications, as
 
 ## Installation
 
-The package is on crates.io as [`tenancy-laravel-rust`](https://crates.io/crates/tenancy-laravel-rust). Add it under the name `tenancy`, which is what the examples call it. It works with Laravel Rust `0.5.x`. For Laravel Rust `0.4.x`, use tenancy `0.20.x`.
+The package is on crates.io as [`tenancy-laravel-rust`](https://crates.io/crates/tenancy-laravel-rust). Add it under the name `tenancy`, which is what the examples call it. It works with Laravel Rust `0.6.x`. For Laravel Rust `0.5.x`, use tenancy `0.25.x`.
 
 [Install the agent skills](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/agent-skills) to have your coding agent add tenancy, upgrade the package or audit your application's isolation.
 
@@ -38,7 +38,7 @@ The package is on crates.io as [`tenancy-laravel-rust`](https://crates.io/crates
 tenancy = { package = "tenancy-laravel-rust", version = "0.25" }
 ```
 
-Running strict workers on Laravel Rust 0.5.0? See the [optional community queue component](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/queue-cache) if `tenants:check` reports `cache-queue-signals`. Laravel closed [rust-framework#1430](https://github.com/laravel/rust-framework/issues/1430) as **not planned**. We maintain the component separately. The ordinary installation uses stock Laravel.
+Running strict workers on Laravel Rust 0.6.0? See the [optional community queue component](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/queue-cache) if `tenants:check` reports `cache-queue-signals`. Laravel closed [rust-framework#1430](https://github.com/laravel/rust-framework/issues/1430) as **not planned**. We maintain the component separately. The ordinary installation uses stock Laravel.
 
 1. **Make a model for your tenants**, with a migration for its table, and implement `Tenantable` for it. Pin it to your default connection, and name the column that holds each tenant's key:
 
@@ -162,7 +162,7 @@ Compare this package with [Tenancy for Laravel v4](https://v4.tenancyforlaravel.
 | Closing tenants | ✅ | ❌ | 🟡 | ❌ | [`close_in`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/tenants#closing-tenants) / `reopen` with hourly `tenants:prune`, which [takes up a teardown that stopped partway](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/tenants#when-a-teardown-stops-partway), and [`deprovision`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/tenants#tearing-a-tenant-down-now) to tear a tenant down now and keep its row; experimental in jonobuilds (tracked by key) |
 | Staged migration rollouts | ✅ | ❌ | ✅ | ❌ | [`tenants:migrate --first acme --chunk 50`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/commands#rolling-a-migration-out-in-stages) stops after the first stage with a failure, and `--plan` shows the stages first |
 | Signed URLs for one tenant | ✅ | ❌ | ✅ | ❌ | [`tenancy::url::signed_route`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/files-and-urls#signed-urls-for-one-tenant) signs the tenant's primary key into the URL |
-| Backups and restore | ❌ | ❌ | 🟡 | ❌ | Not here yet (Laravel Rust 0.5 has no data dump); jonobuilds has `tenants:backup` and experimental `tenants:restore` |
+| Backups and restore | ❌ | ❌ | 🟡 | ❌ | Not here yet (Laravel Rust 0.6 has no data dump); jonobuilds has `tenants:backup` and experimental `tenants:restore` |
 | [**Tenants**](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/tenants) | | | | | |
 | Tenant model | ✅ | ✅ | ✅ | ✅ | Any model with [`impl Tenantable`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/tenants) |
 | `data` column, virtual attributes | ➖ | ✅ | ➖ | 🟡 | The tenant model uses ordinary typed columns. Tenantry exposes JSON `data` directly |
@@ -192,7 +192,7 @@ Compare this package with [Tenancy for Laravel v4](https://v4.tenancyforlaravel.
 | Create and drop tenant databases | ✅ | ✅ | ✅ | ✅ | `create_database()`, `drop_database()` |
 | Hardened tenant connections | ✅ | ✅ | ✅ | 🟡 | Always on. A tenant database that holds your tenants table (your central database, or a copy of it), that another tenant already uses, or that records another tenant as its owner, is refused before its first use. Every fresh connection re-checks ownership before running queries, and pools are [checked again](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/isolation) once a minute, or on every use with `TENANCY_CHECK_INTERVAL=0`. Tenantry checks that the tenant exists but [allows a custom connection to central](https://github.com/redhaven-oss/tenantry/blob/v0.12.0/tests/database.rs#L337-L375) |
 | Block SQLite `ATTACH` | ✅ | ✅ | ✅ | ✅ | Always on: a tenant's SQLite connection [refuses](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/isolation#what-s-guaranteed) `ATTACH`, `DETACH` and `VACUUM INTO`, and only those statements, so a column named `attach` still works. Tenantry [blocks `ATTACH`](https://github.com/redhaven-oss/tenantry/blob/v0.12.0/crates/guard/src/lib.rs#L837) on tenant connections |
-| Drop tenant DBs on `migrate:fresh` | 🟡 | ✅ | ❌ | ❌ | Not supported: Laravel Rust 0.5 has no event before `migrate:fresh` drops tables; run [`tenants:drop`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/commands#tenants-drop) first |
+| Drop tenant DBs on `migrate:fresh` | 🟡 | ✅ | ❌ | ❌ | Not supported: Laravel Rust 0.6 has no event before `migrate:fresh` drops tables; run [`tenants:drop`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/commands#tenants-drop) first |
 | [**Identification and routes**](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/identification) | | | | | |
 | By subdomain | ✅ | ✅ | ✅ | ✅ | Enabled automatically. Choose eligible roots with `TENANCY_SUBDOMAIN_ROOTS`. |
 | By custom domain | ✅ | ✅ | ✅ | ✅ | [`find_by_domain`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/identification#a-domain-of-the-tenant-s-own) |
@@ -213,7 +213,7 @@ Compare this package with [Tenancy for Laravel v4](https://v4.tenancyforlaravel.
 | Cache | ✅ | ✅ | ✅ | 🟡 | The [`tenant-memory`, `tenant-database` and `tenant-redis`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/cache#tenant-stores) stores scope every value, lock and rate limit, including Laravel's password resets and login throttles; [`TenantStore`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/cache#your-own-store) wraps your own. Use `tenancy::cache::key` for [memoized keys](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/cache#memoized-values) and Laravel's own shared stores. Strict mode rejects a default that fails over from a tenant database to a shared store. On stock Laravel with a tenant default, a [queued job](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/cache#queued-jobs) marked `unique` can stop dispatching for good, `unique_for` stays locked until it expires, and `debounce_for` holds nothing back |
 | Filesystem | 🟡 | ✅ | 🟡 | 🟡 | Prefix paths with [`tenancy::storage::path`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/files-and-urls#files); jonobuilds uses a `TenantDisk` wrapper. Tenantry uses `path()` |
 | Asset controller & `Storage::url()` | 🟡 | ✅ | 🟡 | ❌ | [`tenancy::storage::asset`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/files-and-urls#serving-a-tenant-s-files) serves public files (no `Storage::url()`); jonobuilds has `TenantDisk` URLs but no asset route |
-| Queue | 🟡 | ✅ | 🟡 | 🟡 | Opt-in per job via [`TenantAware`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/queues) (this package and jonobuilds) or `in_tenant` (Tenantry). Automatic in v4. On Laravel Rust 0.5.0 our optional [queue component](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/queue-cache) keeps worker controls, error counts, unique locks and debounce in Redis while the default cache stays isolated. `TenantAware.required()` refuses central dispatch. |
+| Queue | 🟡 | ✅ | 🟡 | 🟡 | Opt-in per job via [`TenantAware`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/queues) (this package and jonobuilds) or `in_tenant` (Tenantry). Automatic in v4. On Laravel Rust 0.6.0 our optional [queue component](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/queue-cache) keeps worker controls, error counts, unique locks and debounce in Redis while the default cache stays isolated. `TenantAware.required()` refuses central dispatch. |
 | Root URL | ✅ | ✅ | ✅ | ✅ | [`tenant.url(..)`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/files-and-urls#urls) |
 | URL generator (`{tenant}` defaults) | 🟡 | ✅ | 🟡 | 🟡 | Explicit [`tenancy::url::to`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/files-and-urls#urls) (jonobuilds has `urls::to`); Laravel's own helpers aren't rewritten. Tenantry uses `Tenant::url` |
 | Log channel | 🟡 | ✅ | 🟡 | ❌ | Tenant key on log lines/spans, no per-tenant log files (this package and jonobuilds) |
@@ -265,7 +265,7 @@ How to set up, test, and work on the package is in [CONTRIBUTING.md](CONTRIBUTIN
 > This is a community package. It is **not an official Laravel package**, it is not made by the Laravel team, and it is not affiliated with Laravel or with Tenancy for Laravel. The Laravel name and logo belong to Laravel Holdings Inc. and are used here only to say which framework this package is for.
 
 > [!WARNING]
-> Early software. Laravel Rust is in beta, and this package works with any `0.5` release. CI tests the oldest and the newest every day. A database per tenant is tested with SQLite, PostgreSQL 18, and MySQL 8.4. PostgreSQL 18 also covers shared tables, a schema per tenant, and schemas and databases in the same app.
+> Early software. Laravel Rust is in beta, and this package works with any `0.6` release. CI tests the oldest and the newest every day. A database per tenant is tested with SQLite, PostgreSQL 18, and MySQL 8.4. PostgreSQL 18 also covers shared tables, a schema per tenant, and schemas and databases in the same app.
 
 ## License
 

@@ -2,6 +2,39 @@
 
 Using a coding agent? [Install the `upgrading-tenancy` skill](/guide/agent-skills#upgrade-tenancy). It checks your installed version and applies each upgrade below in order.
 
+## To 0.26 from 0.25
+
+Tenancy `0.26` moves the package to Laravel Rust `0.6` (`>=0.6.0, <0.7`), updates `tenants:run` for Laravel's `isolated_for` rename, scopes sessions on `stateful_api()` routes, and rebases the optional queue component onto Laravel Rust `0.6.0`.
+
+Upgrade `laravel-rust` and `tenancy-laravel-rust` together, keeping your database driver and any other features you use:
+
+```toml
+laravel-rust = { version = "0.6", features = ["database-postgres"] }
+tenancy = { package = "tenancy-laravel-rust", version = "0.26" }
+```
+
+Laravel Rust `0.5` is no longer supported. If your application stays on Laravel Rust `0.5`, stay on tenancy `0.25` (`0.25.x`). No new tenancy migration is required for `0.26`. To roll back, stop the new processes and restore your application code, Laravel Rust `0.5`, and tenancy `0.25` together.
+
+Read [Laravel Rust's 0.6 upgrade guide](https://github.com/laravel/rust-framework/blob/v0.6.0/docs/upgrade.md) for all framework changes, or paste the [coding agent prompt](/guide/upgrade-with-an-agent#to-0-26-from-0-25) into your agent.
+
+### Breaking changes from Laravel Rust 0.6
+
+- **Isolated commands:** Rename `isolation_lock_expires_at` to `isolated_for` on any isolated command, including commands registered with `.tenant_command`. Laravel ignores the old method name and falls back to the one-hour default.
+- **Table and route parameter names:** Laravel 0.6 updates English plural and singular rules (for example `Feedback` → `feedback`, `Schema` → `schemas`, `caches` → `{cache}`). Check `#[model]` structs without `table = "..."`, `.constrained()`, `resource!`, `.plural()`, and `.singular()` before deploying.
+- **Other API renames and struct fields:** Replace `RelationCount` with `RelationAggregate<u64>`, update exhaustive literals for `S3Disk`, `Mail`, `Anthropic`, `Cloud`, and AI SDK types (`Step`, `StepResponse`, `ProviderError`, `Event::StreamStart`), check `#[derive(Authenticatable)]` models for `fn token_can` or a `two_factor` field, and move `#[validate(distinct)]` to list fields.
+- **PostgreSQL `ip_address` columns:** Fresh migrations now create `inet` instead of `varchar(45)`. Use `std::net::IpAddr` on models or `table.string("ip_address").length(45)` in migrations.
+
+### Authentication, throttling, and stateful APIs
+
+- **Login and two-factor throttling are on by default:** `auth.attempt` and `auth.validate` now throttle to five attempts per minute under `login:{max}:{millis}:{email}|{network}`, and `TwoFactor` throttles under `two_factor:{purpose}:{type}:{id}`, both on the default cache without the tenant. On a [tenant store](/guide/cache#tenant-stores) or an unpinned `database` cache in `database` or `schema` mode, each tenant is isolated. On a shared cache store (including `database` in `rows` mode), switch to a tenant store or count attempts yourself with `tenancy::cache::key`.
+- **Stateful SPA APIs (`middleware.stateful_api()`):** Tenancy now scopes sessions on `api` routes too, so a browser session from one tenant (or central) can't cross to another tenant's `stateful_api()` route. A central-domain `api` request carrying both a session cookie and a tenant header, or a tenant's `Origin` (with `TENANCY_ORIGIN=true`), is refused with `403`; bearer-token requests stay stateless and continue to work with header identification.
+- **Personal access tokens (`auth.tokens()`):** Put `laravel::auth::tokens_table!()` in your tenant migrations (and add `tenancy::rows::belongs_to_tenant` in `rows` mode). Register `auth:prune-tokens` per tenant rather than running it centrally.
+
+### AI tables and optional queue component
+
+- **AI tables on MySQL:** Laravel Rust `0.6.0` gives `laravel::ai::tables!()` shorter index names that fit within MySQL's 64-character limit, so new migrations can use `laravel::ai::tables!()` on all drivers.
+- **Optional queue component:** If you use `compat/laravel-rust-queue` for strict Redis workers, update `laravel-rust` to `=0.6.0`, move the `[patch.crates-io]` tag from `v0.23.0` to `v0.26.0`, and re-verify with `cargo tree` and `tenants:check`. Tag `v0.23.0` remains the component for Laravel Rust `0.5.0`. See [Queue cache](/guide/queue-cache).
+
 ## To 0.25 from 0.24
 
 Update `tenancy-laravel-rust` to `0.25` with your existing features. Laravel Rust `0.5` is still supported. You can keep your current isolation mode. No migration is required for a default upgrade.

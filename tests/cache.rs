@@ -2102,7 +2102,7 @@ async fn a_login_only_clears_its_own_tenants_attempts() -> laravel::Result<()> {
         login(&globex, "wrong").await.assert_status(422);
         login(&globex, "secret")
             .await
-            .assert_status(422)
+            .assert_status(429)
             .assert_see("seconds");
         // acme's count started again from nothing.
         for _ in 0..2 {

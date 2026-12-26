@@ -182,6 +182,13 @@ impl Middleware for IdentifyTenant {
                         None => None,
                     };
 
+                    // With `stateful_api()`, `StartSession` ran in the central context ahead of
+                    // this middleware. A header or origin must not bind that central session to a
+                    // tenant, or let the request fall back to central.
+                    if request.session().is_ok() && (named.is_some() || origin.is_some()) {
+                        return Err(laravel::abort(403));
+                    }
+
                     match (named, origin) {
                         // When both name a tenant, they must name the same one. A page on one
                         // tenant's domain doesn't get to act for another by setting a header.

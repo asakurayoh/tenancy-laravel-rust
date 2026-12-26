@@ -9,7 +9,7 @@ default = ["redis"]
 redis = ["tenancy/redis"]
 
 [dependencies]
-laravel-rust = { version = "=0.5.0", default-features = false, features = ["database-postgres", "database-sqlite", "search"] }
+laravel-rust = { version = "=0.6.0", default-features = false, features = ["database-postgres", "database-sqlite", "search"] }
 tenancy = { package = "tenancy-laravel-rust", path = "@ROOT@" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 tempfile = "3"

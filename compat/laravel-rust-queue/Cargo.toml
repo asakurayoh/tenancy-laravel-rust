@@ -14,7 +14,7 @@ publish = false
 edition = "2024"
 rust-version = "1.99"
 name = "laravel-rust-queue"
-version = "0.5.0"
+version = "0.6.0"
 build = false
 autolib = false
 autobins = false
@@ -134,35 +134,35 @@ features = [
 ]
 
 [dependencies.laravel-rust-queue-macros]
-version = "=0.5.0"
+version = "=0.6.0"
 
 [dependencies.laravel_cache]
-version = "=0.5.0"
+version = "=0.6.0"
 default-features = false
 package = "laravel-rust-cache"
 
 [dependencies.laravel_client]
-version = "=0.5.0"
+version = "=0.6.0"
 default-features = false
 package = "laravel-rust-client"
 
 [dependencies.laravel_console]
-version = "=0.5.0"
+version = "=0.6.0"
 default-features = false
 package = "laravel-rust-console"
 
 [dependencies.laravel_core]
-version = "=0.5.0"
+version = "=0.6.0"
 default-features = false
 package = "laravel-rust-core"
 
 [dependencies.laravel_database]
-version = "=0.5.0"
+version = "=0.6.0"
 default-features = false
 package = "laravel-rust-database"
 
 [dependencies.laravel_redis]
-version = "=0.5.0"
+version = "=0.6.0"
 default-features = false
 package = "laravel-rust-redis"
 

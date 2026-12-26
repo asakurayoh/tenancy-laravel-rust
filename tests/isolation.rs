@@ -4524,3 +4524,137 @@ async fn deferred_work_is_constructed_with_the_bound_id_and_connection(
     assert!(names().await?.is_empty());
     Ok(())
 }
+
+#[laravel::test]
+async fn a_stateful_api_session_stays_on_the_tenant_it_began_on() -> laravel::Result<()> {
+    let app = common::create_from(
+        common::configure()
+            .with_config(|config, _| {
+                config.session.driver = laravel::config::session::Driver::Cookie;
+                config.section_mut::<tenancy::TenancyConfig>().header = Some("X-Tenant".to_owned());
+            })
+            .with_middleware(|middleware, _| {
+                middleware.stateful_api();
+            })
+            .with_routing(|routing, _| {
+                routing.api(|route| {
+                    route.get("/who", async |request: laravel::http::Request| {
+                        let who = request
+                            .session()
+                            .ok()
+                            .and_then(|session| session.get::<String>("secret"))
+                            .unwrap_or_else(|| "guest".to_owned());
+                        let where_at = tenancy::key().unwrap_or_else(|| "central".to_owned());
+                        format!("{where_at}:{who}")
+                    });
+                    route.get("/token", async |request: laravel::http::Request| {
+                        request
+                            .session()
+                            .map(|session| session.token().to_owned())
+                            .unwrap_or_default()
+                    });
+                    route.post("/who", async |request: laravel::http::Request| {
+                        let who = request
+                            .session()
+                            .ok()
+                            .and_then(|session| session.get::<String>("secret"))
+                            .unwrap_or_else(|| "guest".to_owned());
+                        let where_at = tenancy::key().unwrap_or_else(|| "central".to_owned());
+                        format!("{where_at}:{who}")
+                    });
+                });
+            }),
+    );
+
+    app.scope(async || {
+        app.command("migrate --force").await.assert_successful();
+        let acme = tenant("acme").await?;
+        let globex = tenant("globex").await?;
+
+        let acme_session = app.get("/remember").for_tenant(&acme).await;
+        acme_session.assert_ok();
+        let acme_token = app
+            .get("/api/token")
+            .for_tenant(&acme)
+            .with_cookies_from(&acme_session)
+            .await
+            .text();
+        assert!(!acme_token.is_empty());
+
+        // The tenant's own stateful API request keeps its session (GET and POST).
+        let own = app
+            .get("/api/who")
+            .for_tenant(&acme)
+            .with_cookies_from(&acme_session)
+            .await;
+        own.assert_ok();
+        assert_eq!(own.text(), "acme:acme");
+
+        let own_post = app
+            .post("/api/who")
+            .for_tenant(&acme)
+            .with_cookies_from(&acme_session)
+            .header("X-CSRF-TOKEN", &acme_token)
+            .await;
+        own_post.assert_ok();
+        assert_eq!(own_post.text(), "acme:acme");
+
+        // Another tenant's API rejects the session: GET goes as guest, POST gets 403.
+        let other_get = app
+            .get("/api/who")
+            .for_tenant(&globex)
+            .with_cookies_from(&acme_session)
+            .await;
+        other_get.assert_ok();
+        assert_eq!(other_get.text(), "globex:guest");
+
+        app.post("/api/who")
+            .for_tenant(&globex)
+            .with_cookies_from(&acme_session)
+            .header("X-CSRF-TOKEN", &acme_token)
+            .await
+            .assert_status(403);
+
+        // Central API rejects a tenant's session too.
+        let central_get = app.get("/api/who").with_cookies_from(&acme_session).await;
+        central_get.assert_ok();
+        assert_eq!(central_get.text(), "central:guest");
+
+        app.post("/api/who")
+            .with_cookies_from(&acme_session)
+            .header("X-CSRF-TOKEN", &acme_token)
+            .await
+            .assert_status(403);
+
+        // A central session is rejected on a tenant's API, and a header on central can't bind a
+        // centrally-started session to a tenant.
+        let central_session = app.get("/central/remember").await;
+        central_session.assert_ok();
+        let on_tenant = app
+            .get("/api/who")
+            .for_tenant(&acme)
+            .with_cookies_from(&central_session)
+            .await;
+        on_tenant.assert_ok();
+        assert_eq!(on_tenant.text(), "acme:guest");
+
+        app.get("/api/who")
+            .with_cookies_from(&central_session)
+            .header("X-Tenant", "acme")
+            .await
+            .assert_status(403);
+
+        // A bearer-token request stays stateless, so header identification still works.
+        let bearer = app
+            .get("/api/who")
+            .with_cookies_from(&central_session)
+            .header("Authorization", "Bearer fake-token")
+            .header("X-Tenant", "acme")
+            .await;
+        bearer.assert_ok();
+        assert_eq!(bearer.text(), "acme:guest");
+
+        Ok(())
+    })
+    .await
+}

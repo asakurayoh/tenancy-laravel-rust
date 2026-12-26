@@ -58,10 +58,7 @@ fn run<'a, C: Command>(
             key.push(':');
             key.push_str(&id);
         }
-        let lock = laravel::cache::lock(
-            &crate::cache::key(&key),
-            command.isolation_lock_expires_at(),
-        )?;
+        let lock = laravel::cache::lock(&crate::cache::key(&key), command.isolated_for())?;
         if let Some(code) = lock.get(|| command.handle(console)).await? {
             return Ok(code);
         }

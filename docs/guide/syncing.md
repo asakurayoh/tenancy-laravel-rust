@@ -411,7 +411,7 @@ async fn restore(copy: Member) -> laravel::Result<()> {
 }
 ```
 
-The link column needs a unique index of its own. On MySQL, an upsert updates whichever row any unique index matches, so the package checks for it before the first copy on each tenant connection, and refuses to write a copy without it.
+The link column needs a unique index of its own. On MySQL, an upsert without one would add a copy on every sync, so the package checks for it before the first copy on each tenant connection, and refuses to write a copy without it.
 
 ## What tenants can and can't do to a copy
 

@@ -364,6 +364,9 @@ impl<T: Tenantable> ServiceProvider for TenancyServiceProvider<T> {
             }
         });
         app.middleware().api(|api| {
+            // `ScopeSessionsToDomain` runs after `IdentifyTenant::BY_HEADER` so a `stateful_api()`
+            // session can't follow its cookie from one tenant (or central) to another.
+            api.prepend(ScopeSessionsToDomain);
             api.prepend(IdentifyTenant::BY_HEADER);
         });
 

@@ -1444,8 +1444,7 @@ async fn copy<M: Synced>(id: String, values: Option<SyncedValues>) -> Result<()>
         return Ok(());
     };
 
-    // On MySQL, an upsert updates whichever row any unique index matches, so without one on the
-    // link it would add a copy each time, and with another it could overwrite another row.
+    // On MySQL, an upsert without a unique index on the link would add a copy on every sync.
     linked_uniquely(copies.table, columns.link).await?;
     let existing: Option<M::TenantModel> = db::table(copies.table)
         .filter(col(columns.link).eq(key.clone()))
