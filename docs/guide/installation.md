@@ -60,7 +60,7 @@ The crate is published on crates.io as [`tenancy-laravel-rust`](https://crates.i
 ```toml
 # Cargo.toml
 [dependencies]
-tenancy = { package = "tenancy-laravel-rust", version = "0.27" }
+tenancy = { package = "tenancy-laravel-rust", version = "0.28" }
 ```
 
 ## Create your tenant model
