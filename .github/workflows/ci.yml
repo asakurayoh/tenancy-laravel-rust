@@ -25,6 +25,17 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  macos:
+    name: Compile with PostgreSQL and objc2
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tests/macos
+      - run: cargo check --manifest-path tests/macos/Cargo.toml
+
   lint:
     name: Format and clippy
     runs-on: ubuntu-latest

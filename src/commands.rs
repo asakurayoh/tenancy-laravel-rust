@@ -233,7 +233,7 @@ fn stages(
 ) -> laravel::Result<(Vec<Vec<Entry>>, usize)> {
     // Each tenant named with `--first` must be one this run migrates: a typo would otherwise
     // send the migration to everyone without the tenant meant to try it first.
-    let mut stages = Vec::new();
+    let mut stages: Vec<Vec<Entry>> = Vec::new();
     for key in first {
         if stages
             .iter()
