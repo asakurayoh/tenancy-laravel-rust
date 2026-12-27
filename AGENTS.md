@@ -59,6 +59,8 @@ Plain `cargo test` covers SQLite only. If your change touches connections, schem
 
 To release, write the notes in `releases/v0.7.0.md` and commit them, then run `scripts/release 0.7.0` on a clean, up-to-date `main`. It bumps the version, runs the checks, commits and pushes, waits for CI to pass, tags the release, releases it on GitHub with the notes, and asks before publishing to crates.io. Only release when asked.
 
+When the user requests a release, including a framework upgrade with release notes for publication, carry that instruction through the whole release unless they ask for a draft or a pause. Commit and push the tested changes and notes, run the release script, wait for CI, answer the crates.io prompt with `y`, and verify the GitHub notes and registry version. Do not ask again for the same approval. Resolve routine issues yourself and ask if a problem needs the user's decision.
+
 Every version gets a GitHub Release, with notes written by hand for the people who use the package, never a list of commits. Keep them concise and focused on what changed for users; leave out internal reasoning, implementation blow-by-blows, and review process details. Follow the earlier releases: a short opening that says what the release is about, then sections such as **Leaks closed**, **Fixed**, **New**, **Breaking changes** (each with what to do), **How it was checked**, and **Not here yet**, with links to the docs.
 
 To work on the docs, run `npm install && npm run dev` inside `docs/`. Toolchain: Rust 1.99+ and edition 2024. No custom lint or rustfmt config exists, so stock `clippy` and `rustfmt` apply. Leave clippy clean, and put an `#[allow(...)]` with a reason only where a lint is genuinely wrong.
