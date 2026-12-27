@@ -118,4 +118,4 @@ let shop = tenancy::key().ok_or_else(|| laravel::abort(404))?;
 let link = tenancy::url::signed_route(download, [("shop", shop)])?;
 ```
 
-Use `temporary_signed_route` with an expiration for expiring links. Laravel Rust 0.6.0 takes the origin of an ordinary route from the current context. A worker has no tenant request. An ordinary hostless route would need a public route signer accepting an explicit origin. Do not replace the host after signing. Existing central routes that identify tenants by path or API header keep their current behavior.
+Use `temporary_signed_route` with an expiration for expiring links. Laravel Rust 0.7.0 takes the origin of an ordinary route from the current context. A worker has no tenant request. An ordinary hostless route would need a public route signer accepting an explicit origin. Do not replace the host after signing. Existing central routes that identify tenants by path or API header keep their current behavior.

@@ -1,27 +1,27 @@
 # Queue cache for strict workers
 
-With strict mode on, a worker has no tenant while it waits. Stock Laravel Rust 0.6.0 reads pause and restart signals from the default cache then. A tenant store or an unpinned database store refuses the read. Redis queue transport only moves the payload. You can still see a successful worker exit with warnings, a paused queue taking jobs, or three failures despite `max_errors = 1`.
+With strict mode on, a worker has no tenant while it waits. Stock Laravel Rust 0.7.0 reads pause and restart signals from the default cache then. A tenant store or an unpinned database store refuses the read. Redis queue transport only moves the payload. You can still see a successful worker exit with warnings, a paused queue taking jobs, or three failures despite `max_errors = 1`.
 
-Tenancy 0.26 offers an optional queue component for Laravel Rust 0.6.0 (use tag `v0.26.0`; tag `v0.23.0` remains the component for Laravel Rust 0.5.0). The [ordinary installation](/guide/installation) still uses stock Laravel Rust 0.6.x.
+Tenancy 0.27 offers an optional queue component for Laravel Rust 0.7.0 (use tag `v0.27.0`; use `v0.26.0` for Laravel Rust 0.6.0). Tag `v0.23.0` remains the component for Laravel Rust 0.5.0. The [ordinary installation](/guide/installation) still uses stock Laravel Rust 0.7.x.
 
 ::: info Community maintained
-Laravel closed [rust-framework#1430](https://github.com/laravel/rust-framework/issues/1430) as **not planned** on 23 December 2026. We maintain `app.queue().use_cache("redis")` in this component. If you already use the 0.23.0 patch on Laravel Rust 0.5.0, move the patch tag to `v0.26.0` when upgrading to Laravel Rust 0.6.0; no configuration change is needed.
+Laravel closed [rust-framework#1430](https://github.com/laravel/rust-framework/issues/1430) as **not planned** on 23 December 2026. We maintain `app.queue().use_cache("redis")` in this component. If you already use the 0.26.0 patch on Laravel Rust 0.6.0, move the patch tag to `v0.27.0` when upgrading to Laravel Rust 0.7.0; no configuration change is needed.
 :::
 
 ## Install
 
-Keep your existing Laravel features and pin `laravel-rust` to `=0.6.0` while you use this component. In the application dependencies, update the existing tenancy entry, retaining any other features. The `redis` feature enables Laravel's Redis support.
+Keep your existing Laravel features and pin `laravel-rust` to `=0.7.0` while you use this component. In the application dependencies, update the existing tenancy entry, retaining any other features. The `redis` feature enables Laravel's Redis support.
 
 ```toml
 [dependencies]
-tenancy = { package = "tenancy-laravel-rust", version = "0.26", features = ["redis"] }
+tenancy = { package = "tenancy-laravel-rust", version = "0.27", features = ["redis"] }
 ```
 
 Add the following to the **workspace root** Cargo.toml. In a single-package app this is the same file. Merge the line into an existing patch table if you have one. Cargo ignores patches declared by dependencies.
 
 ```toml
 [patch.crates-io]
-laravel-rust-queue = { git = "https://github.com/sitefinitysteve/tenancy-laravel-rust", tag = "v0.26.0" }
+laravel-rust-queue = { git = "https://github.com/sitefinitysteve/tenancy-laravel-rust", tag = "v0.27.0" }
 ```
 
 In your existing application builder in `src/app.rs`, register the same store on every dispatcher, worker and command host.
@@ -92,7 +92,7 @@ cargo build --locked
 cargo run --locked -- tenants:check --json
 ```
 
-Look for one queue crate at 0.6.0 from the Git URL with `tag=v0.26.0`. Check the application lockfile into source control. An unused patch warning, a second framework version or a missing `use_cache` method means you should stop and check the workspace root and versions.
+Look for one queue crate at 0.7.0 from the Git URL with `tag=v0.27.0`. Check the application lockfile into source control. An unused patch warning, a second framework version or a missing `use_cache` method means you should stop and check the workspace root and versions.
 
 The component alone leaves stock behavior in place. With a store selected, `tenants:check` reads restart and global pause state and checks lock readability through the queue manager. A failed read of the selected store produces `cache-queue-signals` and a nonzero exit. Without a selection, the stock warning leaves the exit code unchanged. The probe writes nothing, so it can't prove write permissions or agreement between hosts. Check the output on each host.
 

@@ -111,7 +111,7 @@ Where a name differs from Tenancy for Laravel, Laravel Rust's naming conventions
 
 **Early identification is not a setting.** PHP needed it because controller constructors can run before route middleware. Laravel Rust handlers are plain functions, and the provider already installs identification ahead of session startup.
 
-**Check worker controls before deploying.** Strict mode rejects a [mixed failover default](/guide/cache#failing-over) that can share tenant data after an idle poll. Stock Laravel Rust 0.6.0 reads restart and pause signals from the default cache even for Redis queues. Run `tenants:check` and check for [`cache-queue-signals`](/guide/cache#strict-mode). Our optional [queue component](/guide/queue-cache) lets you keep application values isolated and use Redis for worker controls. Qualify unique and debounce IDs with `tenancy::cache::key`.
+**Check worker controls before deploying.** Strict mode rejects a [mixed failover default](/guide/cache#failing-over) that can share tenant data after an idle poll. Stock Laravel Rust 0.7.0 reads restart and pause signals from the default cache even for Redis queues. Run `tenants:check` and check for [`cache-queue-signals`](/guide/cache#strict-mode). Our optional [queue component](/guide/queue-cache) lets you keep application values isolated and use Redis for worker controls. Qualify unique and debounce IDs with `tenancy::cache::key`.
 
 **Queued jobs opt in explicitly.** `QueueTenancyBootstrapper` wraps every job automatically in PHP. Laravel Rust has no global job middleware hook for packages, so tenant jobs declare the [`TenantAware`](/guide/queues) middleware. Laravel Rust's workflows have no PHP counterpart; start them with [`tenancy::workflow::start`](/guide/queues#workflows) and wrap tenant steps with `tenancy::queue::as_tenant`.
 
@@ -128,12 +128,12 @@ These features from Tenancy for Laravel do not have a counterpart yet. See [Vers
 - `tenants:run` for any command: only commands you [register](/guide/commands#tenants-run) can be run for each tenant, since Laravel Rust can't run a command by its name.
 - [Provisioning](/guide/provisioning) with shared tables or pending tenants: `.provision_with` is refused with `TENANCY_ISOLATION=rows` or `.pending_tenants()`.
 - Mail settings for each tenant: keep a sender address in [tenant settings](/guide/tenants#settings) and set it on each message yourself.
-- Backups and restore: Laravel Rust 0.6 gives a package no database dump that includes data.
+- Backups and restore: Laravel Rust 0.7 gives a package no database dump that includes data.
 - Stopping an impersonation without logging out: an admin who [impersonates](/guide/impersonation) a user stays signed in as them until they log out. Signing in dispatches `ImpersonationSignedIn`, but nothing announces the end.
 - Closing and tearing down tenants with [shared tables](/guide/isolation-modes#shared-tables): a closed tenant's key would be free before its rows were deleted, so `.closing_tenants` and `.deprovisioning()` are refused with `TENANCY_ISOLATION=rows`.
 - Prefixing memoized keys for you: Laravel Rust's `cache::memo()` finds a memo by the key you pass before any store sees it, so even a [tenant store](/guide/cache#tenant-stores) can't keep a memo read on both sides of identification apart. Use `tenancy::cache::key` for memoized keys.
 - `tenants:pending-clear --older-than-days` and `--older-than-hours`: the package does not inspect your timestamp column for when a tenant became pending.
-- Automatic tenant database cleanup inside `migrate:fresh`: Laravel Rust 0.6 dispatches no event before it drops tables, so run `tenants:drop` first.
+- Automatic tenant database cleanup inside `migrate:fresh`: Laravel Rust 0.7 dispatches no event before it drops tables, so run `tenants:drop` first.
 - Automatic Redis command prefixing and per-tenant external search indexes: Laravel Rust has no hooks for these yet. Use `tenancy::redis::key` and the `database` search engine.
 
 ## Running tenant work

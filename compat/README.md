@@ -1,24 +1,24 @@
-# A temporary queue component for Laravel Rust 0.6.0
+# A temporary queue component for Laravel Rust 0.7.0
 
 This is a community modification. Laravel Holdings Inc. owns the upstream code under the [MIT license](laravel-rust-queue/LICENSE.md). The application selects the Git source. The tenancy crate neither includes nor patches it. Never publish the component. Its normalized manifest keeps the upstream name and exact framework dependencies, with `publish = false`.
 
 ## What to review
 
-Start with [laravel-rust-queue 0.6.0](https://crates.io/crates/laravel-rust-queue/0.6.0), from [crates/queue at 90557bb](https://github.com/laravel/rust-framework/tree/90557bbd313caab511cdeb703aea88b7e91d4214/crates/queue). The archive contains the revision in `.cargo_vcs_info.json`. Keep the normalized manifest, README, license and src. Leave out registry metadata, the workspace manifest fragment and lockfile.
+Start with [laravel-rust-queue 0.7.0](https://crates.io/crates/laravel-rust-queue/0.7.0), from [crates/queue at 8336a86](https://github.com/laravel/rust-framework/tree/8336a86f239bbc495434dc3fb99fad769ae12743/crates/queue). The archive contains the revision in `.cargo_vcs_info.json`. Keep the normalized manifest, README, license and src. Leave out registry metadata, the workspace manifest fragment and lockfile.
 
 From this repository's root after a stock `cargo fetch`, extract the verified archive and generate the exact patch for the checked-out revision. A diff exit code of 1 means the trees differ.
 
 ```sh
 root=$PWD
 tmp=$(mktemp -d)
-archive=$(find "${CARGO_HOME:-$HOME/.cargo}/registry/cache" -name laravel-rust-queue-0.6.0.crate -print -quit)
+archive=$(find "${CARGO_HOME:-$HOME/.cargo}/registry/cache" -name laravel-rust-queue-0.7.0.crate -print -quit)
 (
     set -e
-    echo "fa9ab36226177f32b7753202ae5925c305ffaec432285da8be2f11cb1ce1b9b6  $archive" | shasum -a 256 -c -
+    echo "2d0873c7e8057166eb76203cbbe0626ea07a87250c9cbe19adabeb26da408b2a  $archive" | shasum -a 256 -c -
     cd "$tmp"
     tar xf "$archive"
     mkdir upstream
-    cp -R laravel-rust-queue-0.6.0/src laravel-rust-queue-0.6.0/Cargo.toml laravel-rust-queue-0.6.0/LICENSE.md laravel-rust-queue-0.6.0/README.md upstream/
+    cp -R laravel-rust-queue-0.7.0/src laravel-rust-queue-0.7.0/Cargo.toml laravel-rust-queue-0.7.0/LICENSE.md laravel-rust-queue-0.7.0/README.md upstream/
     cp -R "$root/compat/laravel-rust-queue" community
     git diff --no-index upstream community > queue.patch || test "$?" = 1
     cd upstream

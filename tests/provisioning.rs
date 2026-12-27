@@ -1234,11 +1234,17 @@ async fn a_run_saved_without_its_first_step_queued_is_woken_by_the_scheduled_rec
     work(&app).await;
     assert_eq!(status(&acme).await?, Some(Status::Pending));
 
-    // The provider schedules Laravel's recovery, which wakes it.
+    // Laravel gives a busy queue 15 minutes before it recovers a missing step.
     app.command("schedule:list")
         .await
         .assert_successful()
         .assert_output_contains("workflow:recover");
+    app.travel(14.minutes());
+    app.command("workflow:recover").await.assert_successful();
+    work(&app).await;
+    assert_eq!(status(&acme).await?, Some(Status::Pending));
+
+    app.travel(2.minutes());
     app.command("workflow:recover").await.assert_successful();
     work(&app).await;
     assert_eq!(status(&acme).await?, Some(Status::Ready));

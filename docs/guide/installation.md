@@ -3,10 +3,10 @@
 This guide adds tenancy to a new application created with `laravel new example-app --rust`. Each tenant gets its own database, and requests to `acme.example.com` automatically run against the `acme` tenant's database. For shared tables, a PostgreSQL schema per tenant, or a [mix of schemas and databases](/guide/isolation-modes#mixing-schemas-and-databases), read [Shared tables, schemas, or databases](/guide/isolation-modes) first.
 
 ::: warning Before you start
-Tenancy `0.26` supports Laravel Rust `0.6` (`>=0.6.0, <0.7`). If your application is on Laravel Rust `0.5`, stay on tenancy `0.25` (`0.25.x`) until you [upgrade both together](/guide/upgrade#to-0-26-from-0-25). Running tenant migrations uses internal framework APIs, so CI tests the oldest and newest supported releases every day, and a release that breaks the package gets a fix here quickly.
+Tenancy `0.27` supports Laravel Rust `0.7` (`>=0.7.0, <0.8`). If your application is on Laravel Rust `0.6`, stay on tenancy `0.26` (`0.26.x`) until you [upgrade both together](/guide/upgrade#to-0-27-from-0-26). Running tenant migrations uses internal framework APIs, so CI tests the oldest and newest supported releases every day, and a release that breaks the package gets a fix here quickly.
 :::
 
-If you run strict queue workers on Laravel Rust 0.6.0, check [Queue cache](/guide/queue-cache) before deploying. It covers an optional community component. Skip it for an ordinary install.
+If you run strict queue workers on Laravel Rust 0.7.0, check [Queue cache](/guide/queue-cache) before deploying. It covers an optional community component. Skip it for an ordinary install.
 
 ## Set up with a coding agent
 
@@ -60,7 +60,7 @@ The crate is published on crates.io as [`tenancy-laravel-rust`](https://crates.i
 ```toml
 # Cargo.toml
 [dependencies]
-tenancy = { package = "tenancy-laravel-rust", version = "0.26" }
+tenancy = { package = "tenancy-laravel-rust", version = "0.27" }
 ```
 
 ## Create your tenant model

@@ -54,7 +54,7 @@ It always uses the `cache` and `cache_locks` tables on your central connection, 
 
 On PostgreSQL and MySQL, locks are written on a connection of their own, outside any transaction your work has open, as Laravel's `database` store does, so other work sees a lock as soon as it's taken. Work that takes a lock inside a transaction holds two pooled connections for a moment, so leave your central connection's pool some room beyond the transactions you run at once.
 
-Names are stored so you can read them: acme's `report` is `acme_production_:tenant-database:tenant:acme:7:value:report`. Upper case letters, spaces, accents and other characters are written as `~` and two hex digits, so every database tells `Report`, `report` and `report ` apart, whatever its collation. A name longer than 255 characters once stored is refused with an error, and a `put_many` with one writes nothing.
+Names are stored so you can read them: acme's `report` is `acme_production_:tenant-database:tenant:acme:7:value:report`. Upper case letters, spaces, accents and other characters are written as `~` and two hex digits, so every database tells `Report`, `report` and `report ` apart, whatever its collation. A name longer than 255 characters once stored is refused with an error, and a `put_many` with one writes nothing. Laravel Rust 0.7 hashes long names in its own `database` store. The `tenant-database` limit still applies.
 
 ### `tenant-redis`
 
@@ -139,7 +139,7 @@ For unique jobs with a database or schema per tenant, you can [share just the lo
 
 An SQS or Laravel Cloud queue connection can keep payloads too large for SQS in a cache store (`SQS_OVERFLOW_ENABLED`, or `CLOUD_QUEUE_OVERFLOW_ENABLED` on Laravel Cloud). The worker reads the payload before it knows the job's tenant, so the store has to be one every worker process reads the same way. The application refuses to boot when the overflow uses a tenant store, including your default store when the overflow names none, or, with `database` or `schema` isolation, Laravel's `database` store on the work's own connection, which keeps a tenant's payloads in the tenant's database. Laravel's `memory` store doesn't work either, since each worker process has its own, and neither does `discard`, which keeps nothing.
 
-Give it Redis, or a database store of its own on your central database. A worker can take the message the moment it's sent, so the store must read from the writer: with read replicas, a replica that's behind would hand the worker nothing. Give the store a copy of your central connection without its replicas:
+Laravel Rust 0.7 keeps the overflow payload for the job’s delay plus 14 days. Give it Redis, or a database store of its own on your central database. A worker can take the message the moment it's sent, so the store must read from the writer: with read replicas, a replica that's behind would hand the worker nothing. Give the store a copy of your central connection without its replicas:
 
 ```rust
 use laravel::config::cache::DatabaseStore;
@@ -169,13 +169,13 @@ Create the two tables in a central migration, with the same columns as Laravel's
 
 #### Strict mode
 
-Stock Laravel Rust 0.6.0 reads queue signals from the default cache before it takes a job. Even with `QUEUE_CONNECTION=redis`, a worker can exit successfully after logging that it couldn't read the restart signal and paused queues. It can still take jobs from a queue you meant to pause.
+Stock Laravel Rust 0.7.0 reads queue signals from the default cache before it takes a job. Even with `QUEUE_CONNECTION=redis`, a worker can exit successfully after logging that it couldn't read the restart signal and paused queues. It can still take jobs from a queue you meant to pause.
 
 For working controls under strict mode, see our [community queue component](/guide/queue-cache). Laravel closed [rust-framework#1430](https://github.com/laravel/rust-framework/issues/1430) as **not planned**. The [reproduction steps](https://github.com/sitefinitysteve/tenancy-laravel-rust/blob/main/proposals/queue-cache.md), table and lock workaround below describe stock Laravel.
 
 With [strict mode](/guide/central#strict-mode), a tenant store and Laravel's `database` store without a named value connection both refuse those reads. Run `tenants:check` before deploying workers. The warning `cache-queue-signals` covers both setups, including a failover store where every choice refuses the read.
 
-| Operation | Laravel Rust 0.6.0 with either default under strict mode |
+| Operation | Laravel Rust 0.7.0 with either default under strict mode |
 | --- | --- |
 | Redis job delivery | Works. Put `TenantAware` on every job that uses tenant data. |
 | `queue:pause`, `queue:continue`, `queue:restart` | Commands fail and workers can't read the signals. Stop or restart workers through your process supervisor. |

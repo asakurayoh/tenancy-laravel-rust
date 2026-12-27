@@ -6,6 +6,16 @@ If you prefer to apply the changes yourself, or want the full details for each c
 
 For repeat upgrades, [install the `upgrading-tenancy` skill](/guide/agent-skills#upgrade-tenancy) once. Then ask your agent to upgrade tenancy.
 
+## To 0.27 from 0.26
+
+```text
+Upgrade tenancy 0.26 and Laravel Rust 0.6 together. Read https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/upgrade#to-0-27-from-0-26 and Laravel Rust 0.7's docs/upgrade.md. Use disposable services only. Do not deploy or edit secrets.
+
+Keep existing features. Set tenancy-laravel-rust to 0.27 and laravel-rust to 0.7. Only if the workspace already patches laravel-rust-queue, pin Laravel Rust to =0.7.0 and change the patch tag to v0.27.0. Update Cargo.lock and check for a single queue crate.
+
+Check App literals, ASSET_URL, SQS_REGION, workflow recovery timing, search filters and tenant-scoped paths for replayed AI attachments. Run formatting, Clippy, the application tests in its isolation mode and tenants:check. Report changes, verification and rollback steps.
+```
+
 ## To 0.26 from 0.25
 
 This prompt upgrades your application from tenancy `0.25` to `0.26` and from Laravel Rust `0.5` to `0.6` together, applies both upgrade guides, checks login/two-factor throttling and stateful API session scoping, and updates the optional queue component tag if used.

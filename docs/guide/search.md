@@ -38,6 +38,8 @@ If tenants supply their own AI API keys, pass a runtime provider on each call (f
 
 Add `laravel::ai::tables!()` to a tenant migration in `database/migrations/tenant`. It works on SQLite, PostgreSQL, MySQL, and MariaDB.
 
+Laravel Rust 0.7 reads files attached from storage or a local path again when you resume a conversation. Use `Attachment::from_storage(tenancy::storage::path("invoices/42.pdf"))` inside the tenant scope. Keep that file for the life of the conversation and give each revision a new path. Reusing a path can send the replacement file to the model on a later turn.
+
 When storing chat history with `.for_user(...)`, run all reads, writes, resumes, and `ai::prune_conversations(..)` calls inside that tenant's scope: two tenants can share the same user type and numeric ID (`("users", 1)`). With [shared tables](/guide/isolation-modes#shared-tables) (`TENANCY_ISOLATION=rows`), `laravel::ai::tables!()` creates no tenant policies — protect both `agent_conversations` and `agent_conversation_messages` with `tenancy::rows::belongs_to_tenant` (and tenant-scoped keys/indexes) before enabling conversation history, and test resuming and pruning with an ordinary non-superuser PostgreSQL role and matching user IDs across two tenants.
 
 ## Other engines

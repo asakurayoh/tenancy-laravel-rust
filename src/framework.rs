@@ -437,7 +437,7 @@ pub(crate) async fn seed(seeder: &'static Seeder) -> Result<()> {
         .map(drop)
 }
 
-/// Stock 0.6 has no independent worker cache. When the queue component provides the
+/// Stock 0.7 has no independent worker cache. When the queue component provides the
 /// inherent method, Rust selects it ahead of this trait, even in a downstream build.
 pub(crate) async fn check_worker_cache() -> Option<Result<()>> {
     #[allow(dead_code, reason = "only stock Laravel needs the fallback")]

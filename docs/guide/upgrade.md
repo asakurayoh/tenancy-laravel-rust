@@ -2,6 +2,24 @@
 
 Using a coding agent? [Install the `upgrading-tenancy` skill](/guide/agent-skills#upgrade-tenancy). It checks your installed version and applies each upgrade below in order.
 
+## To 0.27 from 0.26
+
+Upgrade both dependencies together. Keep your existing features. No tenancy migration or application API change is required by tenancy.
+
+```toml
+laravel-rust = { version = "0.7", features = ["database-postgres"] }
+tenancy = { package = "tenancy-laravel-rust", version = "0.27" }
+```
+
+If you use the [optional queue component](/guide/queue-cache), drain workers first. Pin Laravel Rust to `=0.7.0` and change the patch tag from `v0.26.0` to `v0.27.0`. Check that `cargo tree -i laravel-rust-queue` shows a single patched copy. Stock installations need no patch. To roll back, restore the previous application code and lockfile with Laravel Rust 0.6, tenancy 0.26 and the previous patch if used.
+
+Read [Laravel Rust's 0.7 upgrade guide](https://github.com/laravel/rust-framework/blob/v0.7.0/docs/upgrade.md#v0-7-0). Check these changes before deployment.
+
+- Add `asset_url: None` to exhaustive `laravel::config::app::App` literals. An existing `ASSET_URL` now changes where Vite loads public assets. Keep private tenant files off that CDN.
+- [Provisioning](/guide/provisioning) still schedules recovery every five minutes. For a saved run missing its queued step, Laravel allows 15 minutes for the queue to catch up. Leave the tenant pending while you wait. If you run `workflow:recover` manually, run it again after that interval.
+- Laravel reads [AI conversation attachments](/guide/search) from disk again on later turns. Use a fresh tenant-scoped path for each file and keep it while the conversation can resume. Check which files your provider receives. OpenAI-compatible providers now receive non-image attachments too.
+- Check `SQS_REGION` if you use SQS. It now takes precedence over `AWS_DEFAULT_REGION`. Check search filters if you use Typesense, Meilisearch or Gemini. Unsupported filters can now return errors.
+
 ## To 0.26 from 0.25
 
 Tenancy `0.26` moves the package to Laravel Rust `0.6` (`>=0.6.0, <0.7`), updates `tenants:run` for Laravel's `isolated_for` rename, scopes sessions on `stateful_api()` routes, and rebases the optional queue component onto Laravel Rust `0.6.0`.

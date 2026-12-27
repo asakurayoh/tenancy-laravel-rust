@@ -2,7 +2,7 @@
 
 <!-- Rendered at https://sitefinitysteve.github.io/tenancy-laravel-rust/wishlist. The page reads this file. -->
 
-This list tracks Laravel features that multi-tenant apps use, checked against Laravel Rust `0.6.0` on 26 December 2026. Shipped items keep their numbers so earlier links still work. Separate packages are listed at the end.
+This list tracks Laravel features that multi-tenant apps use, checked against Laravel Rust `0.7.0` on 26 December 2026. Shipped items keep their numbers so earlier links still work. Separate packages are listed at the end.
 
 ### 1. Translations (`__()`, `lang/` files)
 
@@ -182,7 +182,7 @@ https://github.com/laravel/framework/blob/13.x/src/Illuminate/Validation/Rules/P
 
 <!-- tier: papercut · status: open -->
 
-Two tenants can each have a user with the same email. Laravel Rust 0.6 throttles `auth.attempt` and `auth.validate` by default under `login:{max}:{millis}:{email}|{network}` (grouping IPv6 addresses by /64), and throttles two-factor codes under `two_factor:{purpose}:{type}:{id}`, both without the tenant. Use a tenant cache store, or on a shared store include the tenant with `tenancy::cache::key` and `laravel::rate_limit` until those throttles accept a custom key.
+Two tenants can each have a user with the same email. Laravel Rust 0.7 throttles `auth.attempt` and `auth.validate` by default under `login:{max}:{millis}:{email}|{network}` (grouping IPv6 addresses by /64), and throttles two-factor codes under `two_factor:{purpose}:{type}:{id}`, both without the tenant. Use a tenant cache store, or on a shared store include the tenant with `tenancy::cache::key` and `laravel::rate_limit` until those throttles accept a custom key.
 
 https://github.com/laravel/framework/blob/13.x/src/Illuminate/Cache/RateLimiter.php
 
@@ -192,9 +192,9 @@ https://github.com/laravel/framework/blob/13.x/src/Illuminate/Cache/RateLimiter.
 
 <!-- tier: blocker · status: not_planned -->
 
-Laravel Rust 0.6.0 uses the application's default cache for worker signals, error counts, unique locks and debounce markers. A tenant's store needs a tenant. An idle worker has none. A shared default would also share password resets, login throttles and two-factor throttles.
+Laravel Rust 0.7.0 uses the application's default cache for worker signals, error counts, unique locks and debounce markers. A tenant's store needs a tenant. An idle worker has none. A shared default would also share password resets, login throttles and two-factor throttles.
 
-Laravel closed rust-framework#1430 as **not planned** on 23 December 2026. Our optional community component provides `app.queue().use_cache("redis")` for Laravel Rust 0.6.0. Run `scripts/test-worker` to reproduce the problem and check the implementation in `compat/`. Keep the acceptance tests in `proposals/queue-cache.md` for any future Laravel solution.
+Laravel closed rust-framework#1430 as **not planned** on 23 December 2026. Our optional community component provides `app.queue().use_cache("redis")` for Laravel Rust 0.7.0. Run `scripts/test-worker` to reproduce the problem and check the implementation in `compat/`. Keep the acceptance tests in `proposals/queue-cache.md` for any future Laravel solution.
 
 https://github.com/laravel/rust-framework/issues/1430
 

@@ -28,6 +28,8 @@ TENANCY_TEST_SERVER=postgres://postgres@127.0.0.1:5432 TENANCY_TEST_ISOLATION=sc
 TENANCY_TEST_SERVER=postgres://postgres@127.0.0.1:5432 TENANCY_TEST_REMOTE_SERVER=postgres://postgres@127.0.0.1:5433 cargo test --test mixed
 ```
 
+On machines with many cores, several load tests can exhaust PostgreSQL's default connection limit together. If you see `sorry, too many clients already`, give the disposable server more connections or run `cargo test --test load -- --test-threads=2`. Each load test still runs its own concurrent work.
+
 The shared-table tests in `tests/rows.rs` only run when `TENANCY_TEST_ROWS_SERVER` is set to a PostgreSQL URL. Use an ordinary role, not a superuser, because superusers skip row-level security:
 
 ```shell

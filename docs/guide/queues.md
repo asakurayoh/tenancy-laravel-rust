@@ -37,7 +37,7 @@ With [strict mode](/guide/central#strict-mode) enabled, an unscoped query in a j
 
 Before starting workers, run `tenants:check`. If it reports `cache-queue-signals`, check [worker controls and error counts](/guide/cache#strict-mode) before relying on them, even on Redis.
 
-On Laravel Rust 0.6.0 our optional [community queue component](/guide/queue-cache) lets you choose Redis just for queue infrastructure. Laravel closed [rust-framework#1430](https://github.com/laravel/rust-framework/issues/1430) as **not planned**. Keep `TenantAware` on each tenant job.
+On Laravel Rust 0.7.0 our optional [community queue component](/guide/queue-cache) lets you choose Redis just for queue infrastructure. Laravel closed [rust-framework#1430](https://github.com/laravel/rust-framework/issues/1430) as **not planned**. Keep `TenantAware` on each tenant job.
 
 A job queued for a tenant that's [torn down](/guide/tenants#tearing-a-tenant-down-now) before it runs fails without running. So does a workflow step that runs as the tenant with `as_tenant`, and `tenancy::workflow::start` returns an error for a run that would belong to a torn-down tenant, even from a job that only carries the tenant.
 
@@ -269,7 +269,7 @@ Workers cannot tell whether a workflow's steps ran as their tenant, so they do n
 
 Every tenant's runs share the central tables, along with their wait tokens (including `inbox_for` and `claim`) and `unique` keys. Because two tenants can each have an expense `42`, a plain token like `expenses.42.decision` would collide across tenants: one tenant's resume or webhook could resume another tenant's run, and a `unique` start would return the other tenant's run.
 
-The workflow store doesn't scope tokens for you. That would take a store that wraps Laravel's own, and Laravel Rust 0.6 keeps the parts such a store needs private. Use the helpers in `tenancy::workflow` to keep runs and tokens scoped to their tenant:
+The workflow store doesn't scope tokens for you. That would take a store that wraps Laravel's own, and Laravel Rust 0.7 keeps the parts such a store needs private. Use the helpers in `tenancy::workflow` to keep runs and tokens scoped to their tenant:
 
 - `tenancy::workflow::start(workflow)` builds a start that belongs to the current tenant, or to central in the central context. Chain `.on_queue(..)`, `.unique(..)`, `.claim(..)` and the rest of the start as you would on Laravel's `PendingStart`. `.unique(..)` and `.claim(..)` make the key and token the tenant's own, as `token` does, so one tenant's key never blocks or returns another tenant's run. A `unique` start that finds an unfinished run that isn't the starter's, such as one started before 0.19, returns an error rather than that run's ID. Await it as the tenant that built it, or centrally for a central start. A start built as one tenant and awaited as another, or centrally, returns an error, since the run's steps would otherwise run as whoever awaited it. That holds at whatever point it's moved, so it never hands one tenant another's run ID.
 - `tenancy::workflow::token(name)` returns `"tenant:{key}:{id}:{name}"` for the current tenant (including inside a workflow run that tenant started, even though `handle` starts outside the tenant), and `"central:{name}"` in the central context, so no central token is ever the text of a tenant's. Use it for `run.wait_for(..)` and `laravel::workflow::resume(..)`.
