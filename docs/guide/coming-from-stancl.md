@@ -87,6 +87,7 @@ Where a name differs from Tenancy for Laravel, Laravel Rust's naming conventions
 | `JobPipeline::make([...])->shouldBeQueued(true)` | `#[listener(queued)]` with `laravel::queue::chain((..))` | Laravel Rust's own queued listeners and job chains. Give each job in the chain `TenantAware`, so it checks its tenant before it runs |
 | `QueueTenancyBootstrapper` | `TenantAware` | Job middleware named alongside `Queueable` |
 | `BelongsToTenant` | `tenancy::rows::belongs_to_tenant(tx, "table")` | Configured once in the migration; models need no changes |
+| Managed PostgreSQL login routing | [`TENANCY_POSTGRES_USERNAME_SUFFIX`](/guide/isolation-modes#postgresql-connection-usernames) | For PlanetScale and similar providers, append a routing identifier at login while keeping the SQL role unchanged |
 | `PermissionControlledPostgreSQLSchemaManager` | `TENANCY_SCHEMA_ROLES` and `TENANCY_SCHEMA_USERS` | Environment variables instead of a manager class. With roles alone, connections switch to the tenant's role with `SET ROLE`; add users to sign in as it, as stancl does |
 | `PermissionControlledMySQLDatabaseManager` | `TENANCY_DATABASE_USERS` | Same pattern for MySQL |
 | `PermissionControlledPostgreSQLDatabaseManager` | `TENANCY_DATABASE_USERS` | The same setting on PostgreSQL 15+: each tenant's database gets a login role of its own, with a password derived from `APP_KEY` |

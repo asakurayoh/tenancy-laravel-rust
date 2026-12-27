@@ -44,7 +44,7 @@ features = ["laravel-rust/database-sqlite"]
 
 [dev-dependencies]
 laravel-rust = { version = ">=0.7.0, <0.8", default-features = false, features = ["database-sqlite", "database-postgres", "database-mysql", "search", "ai"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
 futures-util = "0.3"
 tempfile = "3"
 tracing-subscriber = "0.3"

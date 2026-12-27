@@ -2,6 +2,10 @@
 
 Using a coding agent? [Install the `upgrading-tenancy` skill](/guide/agent-skills#upgrade-tenancy). It checks your installed version and applies each upgrade below in order.
 
+## To 0.28 from 0.27
+
+Update `tenancy-laravel-rust` to `0.28`. No migration or configuration changes are required. For PlanetScale PostgreSQL and other providers that route tenant logins by username, see [PostgreSQL connection usernames](/guide/isolation-modes#postgresql-connection-usernames). Laravel Rust stays on `0.7`.
+
 ## To 0.27 from 0.26
 
 Upgrade both dependencies together. Keep your existing features. No tenancy migration or application API change is required by tenancy.

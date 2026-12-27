@@ -8,6 +8,36 @@ use laravel::time::ExactDuration;
 #[derive(Clone)]
 pub(crate) struct TenantRoots(pub Vec<String>);
 
+/// Connection routing for PostgreSQL tenant logins.
+///
+/// In `with_config`, set
+/// `config.section_mut::<tenancy::PostgresConfig>().username_suffix = Some(".abc123xyz".into());`.
+#[derive(Clone, Section)]
+pub struct PostgresConfig {
+    /// The routing suffix appended to a tenant's connection username, such as `.abc123xyz`.
+    /// Omit it for ordinary PostgreSQL. It never becomes part of the SQL role.
+    #[env("TENANCY_POSTGRES_USERNAME_SUFFIX")]
+    pub username_suffix: Option<String>,
+}
+
+impl PostgresConfig {
+    pub(crate) fn validate(&self) -> laravel::Result<()> {
+        if let Some(suffix) = &self.username_suffix
+            && !suffix.strip_prefix('.').is_some_and(|id| {
+                !id.is_empty()
+                    && id
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
+            })
+        {
+            return Err(laravel::Error::msg(
+                "TENANCY_POSTGRES_USERNAME_SUFFIX needs a dot followed by ASCII letters, digits, hyphens or underscores",
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// The package's settings, each read from the environment.
 ///
 /// An application may change them in `with_config`:

@@ -2,6 +2,8 @@
 
 Compare this package with [Tenancy for Laravel v4](https://v4.tenancyforlaravel.com) (`stancl/tenancy`), [jonobuilds/laravel-rust-tenancy](https://github.com/jonobuilds/laravel-rust-tenancy) and [Tenantry 0.12.0](https://github.com/redhaven-oss/tenantry/tree/v0.12.0/src). The Tenantry column is based on its source and [tests](https://github.com/redhaven-oss/tenantry/tree/v0.12.0/tests). For API equivalents and design differences, see [Coming from stancl/tenancy](/guide/coming-from-stancl).
 
+For the PostgreSQL routing row, the comparison covers a built-in setting that separates a generated SQL role from its connection username. [Stancl's PostgreSQL manager](https://github.com/archtechx/tenancy/blob/004886dfb32d388e2d56d30c9bcb52e74c568ed2/src/Database/Concerns/ManagesPostgresUsers.php#L28-L37) creates the user under the configured username. [jonobuilds](https://github.com/jonobuilds/laravel-rust-tenancy/blob/445d3d4f4c95dbceca27e3cbae05dc395b381f61/src/postgres_roles.rs#L1010-L1018) uses the role as the username. [Tenantry](https://github.com/redhaven-oss/tenantry/blob/v0.12.0/src/database.rs#L282-L305) changes the database in the URL. A shared provider login or custom adapter is outside this comparison.
+
 ✅ supported · 🟡 partial · ❌ not yet · ➖ not needed here · — not compared
 
 | Feature | This package | [Stancl PHP v4](https://github.com/archtechx/tenancy) | [jonobuilds](https://github.com/jonobuilds/laravel-rust-tenancy) | [Tenantry](https://github.com/redhaven-oss/tenantry) | Notes |
@@ -41,6 +43,7 @@ Compare this package with [Tenancy for Laravel v4](https://v4.tenancyforlaravel.
 | Database per tenant | ✅ | ✅ | ✅ | ✅ | Default mode; supports PostgreSQL, MySQL, and SQLite |
 | PostgreSQL schema per tenant | ✅ | ✅ | ❌ | ❌ | [`TENANCY_ISOLATION=schema`](/guide/isolation-modes#a-schema-for-each-tenant) |
 | Mixed PostgreSQL schemas and databases | ✅ | — | — | — | [Choose per tenant](/guide/isolation-modes#mixing-schemas-and-databases) at signup and migrate both kinds with one command |
+| PostgreSQL username suffix for generated tenant logins (PlanetScale) | ✅ | ❌ | ❌ | ❌ | [`TENANCY_POSTGRES_USERNAME_SUFFIX`](/guide/isolation-modes#postgresql-connection-usernames) routes connections while keeping SQL roles unchanged. Compares built-in routing for tenant-specific logins only. |
 | PostgreSQL role per tenant schema | ✅ | ✅ | ❌ | ❌ | `TENANCY_SCHEMA_ROLES=true`; with [`TENANCY_SCHEMA_USERS`](/guide/isolation-modes#a-user-for-each-tenant), each tenant's connection signs in as its role, so it can't reset its way out |
 | PostgreSQL row-level security | ✅ | ✅ | ❌ | ❌ | [`TENANCY_ISOLATION=rows`](/guide/isolation-modes#shared-tables) |
 | Single-DB tenancy (MySQL, SQLite) | ❌ | ✅ | 🟡 | ✅ | Laravel Rust has no global model scopes; jonobuilds has an experimental `for_tenant()` mode with best-effort write guards. Tenantry checks SQL on registered tables. See its [guard limits](https://github.com/redhaven-oss/tenantry/blob/v0.12.0/README.md#limits) for bound values |

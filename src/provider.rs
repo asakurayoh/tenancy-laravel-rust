@@ -314,6 +314,7 @@ impl<T: Tenantable> ServiceProvider for TenancyServiceProvider<T> {
         let central = config.database.connections.get(&name).cloned();
         let configured = config.section::<TenancyConfig>().database_prefix.clone();
         let mut settings = config.section::<TenancyConfig>().clone();
+        let postgres = config.section::<crate::PostgresConfig>().clone();
         let testing = config.app.env == Environment::Testing;
         if let Some(shared) = config.get::<databases::Shared>() {
             assert!(
@@ -507,6 +508,7 @@ impl<T: Tenantable> ServiceProvider for TenancyServiceProvider<T> {
         if let Some(central) = central {
             let mut tenancy = Tenancy::new(
                 settings,
+                postgres,
                 Catalog::of::<T>(&self.abilities),
                 self.migrations.clone(),
                 (name, central),
@@ -563,7 +565,7 @@ impl<T: Tenantable> ServiceProvider for TenancyServiceProvider<T> {
         }
         tenancy.validate_isolation()?;
         tenancy.search_path()?;
-        tenancy.central_url()?;
+        tenancy.validate_postgres_logins()?;
         check_tenant_stores(tenancy.cache_isolation(), tenancy.config.strict)?;
         tenancy.central_schema()?;
         // A reserved key that isn't a key would never match one, and reserve nothing.

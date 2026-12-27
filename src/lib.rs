@@ -36,7 +36,7 @@ pub mod url;
 pub mod validation;
 pub mod workflow;
 
-pub use self::config::{Isolation, TenancyConfig};
+pub use self::config::{Isolation, PostgresConfig, TenancyConfig};
 pub use self::database::MigrationBusy;
 pub use self::mixed::add_isolation_column;
 pub use self::provider::TenancyServiceProvider;

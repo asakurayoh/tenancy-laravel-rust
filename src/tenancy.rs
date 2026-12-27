@@ -88,6 +88,7 @@ pub async fn pool_counts() -> PoolCounts {
 /// The package's service: the application's tenants, and the database connection of each.
 pub struct Tenancy {
     pub(crate) config: TenancyConfig,
+    postgres: crate::PostgresConfig,
     pub(crate) catalog: Catalog,
     pub(crate) migrations: Migrations,
     pub(crate) migration_locks: Option<std::path::PathBuf>,
@@ -172,6 +173,7 @@ impl std::fmt::Debug for Tenancy {
 impl Tenancy {
     pub(crate) fn new(
         config: TenancyConfig,
+        postgres: crate::PostgresConfig,
         catalog: Catalog,
         migrations: Migrations,
         central: (String, ConnectionConfig),
@@ -180,6 +182,7 @@ impl Tenancy {
         let testing = sweep.is_some();
         Self {
             config,
+            postgres,
             catalog,
             migrations,
             migration_locks: None,
@@ -608,7 +611,12 @@ impl Tenancy {
     /// `postgres` would otherwise run as that role.
     fn check_role_name(&self, name: &str) -> Result<()> {
         let prefix = self.role_prefix()?;
-        let signed_in = user_of(self.central_url()?).is_some_and(|user| user == name);
+        let central = self.central_url()?;
+        let signed_in = if self.config.schema_users {
+            self.application_role(central)?.as_deref() == Some(name)
+        } else {
+            user_of(central) == Some(name)
+        };
         if !name.starts_with(prefix) || signed_in {
             return Err(laravel::Error::msg(format!(
                 "`{name}` can't name a tenant's PostgreSQL role: with `TENANCY_SCHEMA_ROLES`, a tenant's \
@@ -950,7 +958,7 @@ impl Tenancy {
         if !self.config.database_users {
             return Ok(None);
         }
-        let postgres = url.starts_with("postgres:") || url.starts_with("postgresql:");
+        let postgres = is_postgres(url);
         if !(postgres || url.starts_with("mysql:") || url.starts_with("mariadb:")) {
             return Err(laravel::Error::msg(format!(
                 "`TENANCY_DATABASE_USERS` gives each tenant a MySQL, MariaDB, or PostgreSQL user of \
@@ -968,11 +976,16 @@ impl Tenancy {
                  needs a `TENANCY_DATABASE_PREFIX` to keep those apart from every other account",
             ));
         }
-        let signed_in = [url, self.central_url()?].map(user_of);
+        let signed_in = [
+            self.application_role(url)?,
+            self.application_role(self.central_url()?)?,
+        ];
         if !database.is_empty()
             && (!database.starts_with(prefix.as_str())
                 || database == "root"
-                || signed_in.contains(&Some(database)))
+                || signed_in
+                    .iter()
+                    .any(|user| user.as_deref() == Some(database)))
         {
             return Err(laravel::Error::msg(format!(
                 "`{database}` can't name a tenant's MySQL user or PostgreSQL role: with `TENANCY_DATABASE_USERS`, a tenant's \
@@ -1026,6 +1039,47 @@ impl Tenancy {
         )
     }
 
+    pub(crate) fn validate_postgres_logins(&self) -> Result<()> {
+        self.postgres.validate()?;
+        let central = self.central_url()?;
+        if self.postgres.username_suffix.is_none()
+            || !(self.config.schema_users || self.config.database_users)
+        {
+            return Ok(());
+        }
+        self.application_role(central)?;
+        // A routed username isn't the default database name PostgreSQL would
+        // infer from the underlying role. Reserve the actual central database.
+        for url in std::iter::once(central)
+            .chain(self.central_endpoints())
+            .filter(|url| is_postgres(url))
+        {
+            if !url::Url::parse(url).is_ok_and(|url| !url.path().trim_matches('/').is_empty()) {
+                return Err(laravel::Error::msg(
+                    "with TENANCY_POSTGRES_USERNAME_SUFFIX, name the central database in each PostgreSQL connection URL",
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// A separate server must explicitly use the same route. Otherwise a tenant
+    /// could connect to a different branch from the one we provisioned.
+    fn application_role<'a>(&self, url: &'a str) -> Result<Option<Cow<'a, str>>> {
+        let user = user_of(url);
+        let Some(suffix) = self
+            .postgres
+            .username_suffix
+            .as_deref()
+            .filter(|_| is_postgres(url))
+        else {
+            return Ok(user.map(Cow::Borrowed));
+        };
+        let username = percent_decoded(user.unwrap_or_default());
+        let role = postgres_role(&username, suffix, url == self.central_url()?)?;
+        Ok(Some(Cow::Owned(role.to_owned())))
+    }
+
     /// The settings of the tenant's connection: the central connection's, pointed at the tenant's
     /// database or schema, with a pool of the tenant's own.
     pub(crate) fn connection_config(&self, tenant: &Entry) -> Result<ConnectionConfig> {
@@ -1061,7 +1115,12 @@ impl Tenancy {
                     })?;
                     let url = tenant_url(self.central_url()?, central)?;
                     let password = self.schema_password(&database, &tenant.id)?;
-                    config.source = Source::Url(with_credentials(&url, &database, &password)?);
+                    config.source = Source::Url(with_credentials(
+                        &url,
+                        &database,
+                        &password,
+                        &self.postgres,
+                    )?);
                     // The tenant's role signs in with its own password, never the central one.
                     config.password_provider = None;
                     // Every connection makes sure it's the tenant's role, in the central database,
@@ -1104,7 +1163,7 @@ impl Tenancy {
                             // The tenant's user signs in with its own password, never the
                             // central one.
                             config.password_provider = None;
-                            with_credentials(&url, &user, &password)?
+                            with_credentials(&url, &user, &password, &self.postgres)?
                         }
                         // A server of the tenant's own is signed in to with the credentials in
                         // its URL. The central connection's password provider would be asked for
@@ -2421,7 +2480,7 @@ pub(crate) fn tenant_url(url: &str, database: &str) -> Result<String> {
             || (location.starts_with("sqlite:") && option == "mode" && value == "memory");
         if names_another {
             return Err(laravel::Error::msg(format!(
-                "a database URL that tenants' URLs are made from can't set `{option}={value}`: \
+                "a database URL that tenants' URLs are made from can't set `{option}`: \
                      the package names each tenant's database, and signs in as the URL's user. Put \
                      the database and user in the URL itself"
             )));
@@ -2450,6 +2509,13 @@ pub(crate) fn tenant_url(url: &str, database: &str) -> Result<String> {
             .split_once('/')
             .map_or(rest, |(authority, _)| authority);
 
+        // A schema login uses the name PostgreSQL reported. Keep its URL spelling
+        // so an encoded delimiter in the database name stays in the path.
+        let database = rest
+            .split_once('/')
+            .map(|(_, path)| path)
+            .filter(|path| is_postgres(url) && percent_decoded(path) == database)
+            .unwrap_or(database);
         format!("{scheme}://{authority}/{database}")
     };
 
@@ -2509,8 +2575,40 @@ fn user_of(url: &str) -> Option<&str> {
     Some(userinfo.split(':').next().unwrap_or(userinfo))
 }
 
-/// `url`, signing in as `user` with `password` in place of its own credentials.
-pub(crate) fn with_credentials(url: &str, user: &str, password: &str) -> Result<String> {
+fn postgres_role<'a>(username: &'a str, suffix: &str, central: bool) -> Result<&'a str> {
+    username
+        .strip_suffix(suffix)
+        .or_else(|| central.then_some(username))
+        .filter(|role| !role.is_empty() && !role.contains('.'))
+        .ok_or_else(|| {
+            laravel::Error::msg(
+                "the PostgreSQL server username doesn't match TENANCY_POSTGRES_USERNAME_SUFFIX",
+            )
+        })
+}
+
+fn is_postgres(url: &str) -> bool {
+    url.starts_with("postgres:") || url.starts_with("postgresql:")
+}
+
+/// Only the connection username carries the route. The role has already been
+/// validated as a database name and the generated password is hexadecimal.
+fn with_credentials(
+    url: &str,
+    role: &str,
+    password: &str,
+    postgres: &crate::PostgresConfig,
+) -> Result<String> {
+    let suffix = postgres
+        .username_suffix
+        .as_deref()
+        .filter(|_| is_postgres(url))
+        .unwrap_or_default();
+    let username = if suffix.is_empty() {
+        Cow::Borrowed(role)
+    } else {
+        Cow::Owned(format!("{role}{suffix}"))
+    };
     let (scheme, rest) = url
         .split_once("://")
         .ok_or_else(|| laravel::Error::msg("the central database URL has no scheme"))?;
@@ -2520,7 +2618,7 @@ pub(crate) fn with_credentials(url: &str, user: &str, password: &str) -> Result<
         .rsplit_once('@')
         .map_or(authority, |(_, host)| host);
 
-    Ok(format!("{scheme}://{user}:{password}@{host}{path}"))
+    Ok(format!("{scheme}://{username}:{password}@{host}{path}"))
 }
 
 /// A password worked out from `APP_KEY`: a signature of `parts` under it, after `label`, which
@@ -2597,6 +2695,61 @@ fn without_password(url: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{central_database, connection_budget, is_database, is_key, tenant_url};
+
+    #[test]
+    fn routing_changes_only_the_connection_username() {
+        let login = |url: &str, role: &str, suffix: Option<&str>| {
+            let config = crate::PostgresConfig {
+                username_suffix: suffix.map(str::to_owned),
+            };
+            config.validate().unwrap();
+            super::with_credentials(url, role, "a09f", &config).unwrap()
+        };
+        let central = "postgresql://postgres%2Eabc123xyz:p%40ss%3Aword@[::1]:5440/app%3Fdb?sslmode=verify-full&sslrootcert=system&application_name=a%20b";
+        let url = tenant_url(central, "app?db").unwrap();
+        for (role, suffix, expected) in [
+            ("bluefinch", None, "bluefinch"),
+            ("bluefinch", Some(".abc123xyz"), "bluefinch.abc123xyz"),
+            ("globex", Some(".abc123xyz"), "globex.abc123xyz"),
+        ] {
+            assert_eq!(
+                login(&url, role, suffix),
+                format!(
+                    "postgresql://{expected}:a09f@[::1]:5440/app%3Fdb?sslmode=verify-full&sslrootcert=system&application_name=a%20b"
+                )
+            );
+        }
+        for scheme in ["mysql", "mariadb"] {
+            assert_eq!(
+                login(
+                    &format!("{scheme}://root@db/app"),
+                    "bluefinch",
+                    Some(".abc123xyz")
+                ),
+                format!("{scheme}://bluefinch:a09f@db/app")
+            );
+        }
+        let error =
+            tenant_url("postgres://app:private@db/app?pass%77ord=secret", "tenant").unwrap_err();
+        assert!(!format!("{error:#}").contains("secret"));
+    }
+
+    #[test]
+    fn the_application_role_is_reserved_and_another_servers_route_is_never_guessed() {
+        let username = super::percent_decoded("tenant_admin%2Ebranch");
+        assert_eq!(
+            super::postgres_role(&username, ".branch", true).unwrap(),
+            "tenant_admin"
+        );
+        assert_eq!(
+            super::postgres_role(&username, ".branch", false).unwrap(),
+            "tenant_admin"
+        );
+        assert!(super::postgres_role("tenant_admin", ".branch", false).is_err());
+        for bad in ["", ".branch", "admin.other", "admin.branch.branch"] {
+            assert!(super::postgres_role(bad, ".branch", true).is_err());
+        }
+    }
 
     #[test]
     fn a_tenant_url_points_at_the_tenants_database() {

@@ -4658,3 +4658,204 @@ async fn a_stateful_api_session_stays_on_the_tenant_it_began_on() -> laravel::Re
     })
     .await
 }
+
+#[laravel::test]
+async fn a_rejected_postgres_routing_suffix_never_falls_back_to_the_plain_login()
+-> laravel::Result<()> {
+    if std::env::var("TENANCY_TEST_ISOLATION").as_deref() != Ok("schema") {
+        return Ok(());
+    }
+    let app = common::configure_with([
+        ("TENANCY_SCHEMA_ROLES", "true"),
+        ("TENANCY_SCHEMA_USERS", "true"),
+        ("TENANCY_STRICT", "true"),
+        ("TENANCY_POSTGRES_USERNAME_SUFFIX", ".abc123xyz"),
+    ]);
+    app.scope(async || {
+        app.command("migrate --database central --force")
+            .await
+            .assert_successful();
+        let acme = tenancy::central(async {
+            create!(Tenant {
+                slug: "acme",
+                name: "Acme"
+            })
+            .await
+        })
+        .await?;
+        // Ordinary PostgreSQL has no router to translate the startup username.
+        let result = acme.create_database().await;
+        assert!(
+            result.is_err(),
+            "the plain login was used despite the configured suffix"
+        );
+        assert!(acme.try_run(names()).await.is_err());
+        acme.drop_database().await?;
+        Ok(())
+    })
+    .await
+}
+
+#[path = "isolation/routing.rs"]
+mod routing;
+
+#[laravel::test]
+async fn postgres_routes_tenant_logins_but_keeps_roles_pools_and_cleanup_separate()
+-> laravel::Result<()> {
+    let Ok(server) = std::env::var("TENANCY_TEST_SERVER") else {
+        return Ok(());
+    };
+    let server = url::Url::parse(&server)?;
+    if !matches!(server.scheme(), "postgres" | "postgresql")
+        || server.host_str() != Some("127.0.0.1")
+    {
+        return Ok(());
+    }
+    let schema = std::env::var("TENANCY_TEST_ISOLATION").as_deref() == Ok("schema");
+    for suffix in [".abc123xyz", ".branch_B-2"] {
+        let port = routing::listen(
+            ([127, 0, 0, 1], server.port().unwrap_or(5432)).into(),
+            suffix,
+        )
+        .await?;
+        let app = common::create_from(
+            common::configure()
+                .with_envs([
+                    ("TENANCY_STRICT", "true"),
+                    ("TENANCY_MAX_CONNECTIONS", "1"),
+                    ("TENANCY_POSTGRES_USERNAME_SUFFIX", suffix),
+                    (
+                        "TENANCY_SCHEMA_ROLES",
+                        if schema { "true" } else { "false" },
+                    ),
+                    (
+                        "TENANCY_SCHEMA_USERS",
+                        if schema { "true" } else { "false" },
+                    ),
+                    (
+                        "TENANCY_DATABASE_USERS",
+                        if schema { "false" } else { "true" },
+                    ),
+                ])
+                .with_config(move |config, _| {
+                    let central = config
+                        .database
+                        .connections
+                        .get_mut("central")
+                        .expect("central");
+                    let Source::Url(source) = &mut central.source else {
+                        panic!("expected a URL")
+                    };
+                    let mut url = url::Url::parse(source).expect("test URL");
+                    url.set_port(Some(port)).expect("local port");
+                    url.set_username(&format!("{}{suffix}", url.username()))
+                        .expect("test user");
+                    url.set_query(Some("sslmode=disable&application_name=tenant%20test"));
+                    *source = url.into();
+                }),
+        );
+        app.scope(async || {
+            app.command("migrate --database central --force")
+                .await
+                .assert_successful();
+            let acme = tenancy::central(tenant("acme")).await?;
+            let globex = tenancy::central(tenant("globex")).await?;
+            let identity = async || {
+                value("select session_user || ',' || current_user || ',' || pg_backend_pid() || ',' || current_setting('application_name')".into()).await
+            };
+            let location = if schema {
+                "select current_schema()"
+            } else {
+                "select current_database()"
+            };
+            let mut roles = Vec::new();
+            for (t, name) in [(&acme, "Rocket"), (&globex, "Reactor")] {
+                let role = t.run(value(location.into())).await?;
+                assert!(role.ends_with(&t.slug));
+                let first = t.run(identity()).await?;
+                assert!(first.starts_with(&format!("{role},{role},")));
+                assert!(first.ends_with(",tenant test"));
+                t.run(async { create!(Project { name: name }).await }).await?;
+                roles.push((role, first));
+            }
+            assert_eq!(acme.run(names()).await?, ["Rocket"]);
+            assert_eq!(globex.run(names()).await?, ["Reactor"]);
+            for (t, (role, first)) in [acme, globex].into_iter().zip(roles) {
+                // Each pool has one connection. Returning to it must reuse the same backend.
+                assert_eq!(t.run(identity()).await?, first);
+                t.drop_database().await?;
+                let count = format!("select count(*)::text from pg_roles where rolname = '{role}'");
+                assert_eq!(tenancy::central(value(count)).await?, "0");
+            }
+            Ok::<_, laravel::Error>(())
+        }).await?;
+    }
+    Ok(())
+}
+
+#[laravel::test]
+async fn invalid_postgres_routes_stop_boot_without_printing_the_value() -> laravel::Result<()> {
+    for suffix in [
+        "branch",
+        ".",
+        "..branch",
+        ".a.b",
+        ".a/b",
+        ".a?b",
+        ".a:b",
+        ".a@b",
+        ".a#b",
+        ".%40",
+        ".a|replica",
+        ".a b",
+        ".a\n",
+        ".é",
+    ] {
+        let app = common::configure_with([("TENANCY_POSTGRES_USERNAME_SUFFIX", suffix)]);
+        let error = app.boot().await.expect_err("invalid suffix");
+        let message = format!("{error:#}");
+        assert!(message.contains("TENANCY_POSTGRES_USERNAME_SUFFIX"));
+        if suffix.len() > 2 {
+            assert!(!message.contains(suffix));
+        }
+    }
+    let app = common::configure_with([("TENANCY_POSTGRES_USERNAME_SUFFIX", "")]);
+    app.scope(async || {
+        assert!(
+            laravel::config()
+                .section::<tenancy::PostgresConfig>()
+                .username_suffix
+                .is_none()
+        );
+    })
+    .await;
+    let app = common::create_from(common::configure().with_config(|config, _| {
+        config
+            .section_mut::<tenancy::PostgresConfig>()
+            .username_suffix = Some(String::new());
+    }));
+    assert!(app.boot().await.is_err());
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_mismatched_postgres_route_or_implicit_database_is_refused_before_connecting() {
+    for url in [
+        "postgres://app.wrong:private@localhost/central",
+        "postgres://app.branch:private@localhost",
+    ] {
+        let app = common::configure()
+            .with_envs([
+                ("DATABASE_URL", url),
+                ("TENANCY_ISOLATION", "schema"),
+                ("TENANCY_SCHEMA_ROLES", "true"),
+                ("TENANCY_SCHEMA_USERS", "true"),
+                ("TENANCY_POSTGRES_USERNAME_SUFFIX", ".branch"),
+            ])
+            .create();
+        let error = app.boot().await.expect_err("ambiguous route");
+        let message = format!("{error:#}");
+        assert!(message.contains("TENANCY_POSTGRES_USERNAME_SUFFIX"));
+        assert!(!message.contains("private"));
+    }
+}
