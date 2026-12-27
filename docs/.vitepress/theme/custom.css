@@ -168,7 +168,9 @@
   background-color: var(--vp-c-bg) !important;
 }
 
-/* Official artwork from https://planetscale.com/brand */
+/* Official artwork from neon.com/brand, planetscale.com/brand and supabase.com/brand. */
+.VPSidebar a[href$="/guide/neon"] .text::before,
+.VPSidebar a[href$="/guide/supabase"] .text::before,
 .VPSidebar a[href$="/guide/planetscale"] .text::before {
   content: '';
   display: inline-block;
@@ -183,15 +185,27 @@
   background-image: url('./planetscale/mark-white.svg');
 }
 
-.vp-doc .ps-dark,
-.dark .vp-doc .ps-light {
+.VPSidebar a[href$="/guide/neon"] .text::before {
+  background-image: url('./neon/logomark-light.svg');
+}
+
+.dark .VPSidebar a[href$="/guide/neon"] .text::before {
+  background-image: url('./neon/logomark-dark.svg');
+}
+
+.VPSidebar a[href$="/guide/supabase"] .text::before {
+  background-image: url('./supabase/icon-green.svg');
+}
+
+.vp-doc .provider-dark,
+.dark .vp-doc .provider-light {
   display: none;
 }
 
-.dark .vp-doc .ps-dark {
+.dark .vp-doc .provider-dark {
   display: block;
 }
 
-.vp-doc :is(.ps-light, .ps-dark) {
+.vp-doc :is(.provider-light, .provider-dark) {
   margin-bottom: 20px;
 }

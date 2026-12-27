@@ -49,7 +49,11 @@ export default defineConfig({
       },
       {
         text: 'Database providers',
-        items: [{ text: 'PlanetScale PostgreSQL', link: '/guide/planetscale' }],
+        items: [
+          { text: 'Neon', link: '/guide/neon' },
+          { text: 'PlanetScale PostgreSQL', link: '/guide/planetscale' },
+          { text: 'Supabase', link: '/guide/supabase' },
+        ],
       },
       {
         text: 'Identifying tenants',

@@ -242,6 +242,22 @@ Details to keep in mind:
 - Requires schema tenants (including a mixed app) and `TENANCY_SCHEMA_ROLES=true`. The application refuses to start without them, or without `APP_KEY`.
 - By default PostgreSQL lets every role use `public` and run the functions in it. Your central tables there aren't granted to tenants' roles, but run `REVOKE ALL ON SCHEMA public FROM PUBLIC` if you want to lock that down too.
 
+### Check a managed PostgreSQL deployment
+
+See the setup guides for [Neon](/guide/neon), [PlanetScale](/guide/planetscale) and [Supabase](/guide/supabase). Start with a disposable database and the same provisioning permissions you plan to deploy.
+
+1. Run your central migrations. The application needs permission to create tables in its central schema as well as permission to create tenant schemas in the database.
+2. Provision and migrate two tenants, `bluefinch` and `acme`. This exercises session advisory locks, role comments, membership grants, schema ownership and the identity marker. Keep the same provisioning role for later migrations and teardown.
+3. Run the following query inside each [tenant scope](/guide/running-as-a-tenant), then repeat it for the first tenant after using the second.
+
+```sql
+SELECT session_user, current_user, current_schema();
+```
+
+With the default prefix and schema users enabled, all three values should be `tenant_bluefinch` for the first tenant and `tenant_acme` for the second. Write a different row in each tenant. Check that each reads only its own row and that explicitly qualified reads of the other tenant's private table and a private central table fail.
+
+Leave a second worker connected to `bluefinch` and delete that tenant through your application. Verify that its sessions end, its schema and role disappear, and `acme` still reads its row. Teardown needs permission to disable logins and call `pg_terminate_backend` on tenant sessions. If a check fails, resolve the permissions or endpoint issue before deploying. Keep strict mode and tenant logins enabled.
+
 ### PostgreSQL connection usernames
 
 If your provider routes connections by username, set `TENANCY_POSTGRES_USERNAME_SUFFIX` to the routing suffix, including the leading dot. With `.abc123xyz`, the role `tenant_bluefinch` signs in as `tenant_bluefinch.abc123xyz`. The SQL role, schema, password derivation and identity checks stay the same.

@@ -2,8 +2,8 @@
 title: PlanetScale PostgreSQL
 ---
 
-<img class="ps-light" src="../.vitepress/theme/planetscale/full-black.svg" width="174" alt="" />
-<img class="ps-dark" src="../.vitepress/theme/planetscale/full-white.svg" width="174" alt="" />
+<img class="provider-light" src="../.vitepress/theme/planetscale/full-black.svg" width="174" alt="" />
+<img class="provider-dark" src="../.vitepress/theme/planetscale/full-white.svg" width="174" alt="" />
 
 # PlanetScale PostgreSQL
 
