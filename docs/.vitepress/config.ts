@@ -48,6 +48,10 @@ export default defineConfig({
         ],
       },
       {
+        text: 'Database providers',
+        items: [{ text: 'PlanetScale PostgreSQL', link: '/guide/planetscale' }],
+      },
+      {
         text: 'Identifying tenants',
         items: [{ text: 'Tenant identification', link: '/guide/identification' }],
       },

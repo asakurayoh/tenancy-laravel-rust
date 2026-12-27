@@ -244,22 +244,9 @@ Details to keep in mind:
 
 ### PostgreSQL connection usernames
 
-Some managed PostgreSQL services route connections by the username you send at login. PlanetScale, for example, expects `bluefinch.abc123xyz` when the PostgreSQL role is `bluefinch` and the branch ID is `abc123xyz`. Set the route explicitly. Here's a schema-based example with synthetic credentials and a placeholder host.
+If your provider routes connections by username, set `TENANCY_POSTGRES_USERNAME_SUFFIX` to the routing suffix, including the leading dot. With `.abc123xyz`, the role `tenant_bluefinch` signs in as `tenant_bluefinch.abc123xyz`. The SQL role, schema, password derivation and identity checks stay the same.
 
-```ini
-DATABASE_URL=postgresql://postgres.abc123xyz:example@example.com:5432/app?sslmode=verify-full&sslrootcert=system
-TENANCY_ISOLATION=schema
-TENANCY_STRICT=true
-TENANCY_SCHEMA_ROLES=true
-TENANCY_SCHEMA_USERS=true
-TENANCY_POSTGRES_USERNAME_SUFFIX=.abc123xyz
-TENANCY_MAX_CONNECTIONS=2
-TENANCY_MAX_OPEN_TENANTS=10
-```
-
-Keep your usual `APP_KEY` and database prefix. With the default prefix, a tenant with the key `bluefinch` owns the schema `tenant_bluefinch`. The package creates, grants and drops the role `tenant_bluefinch` and signs in as `tenant_bluefinch.abc123xyz`. PostgreSQL must report `tenant_bluefinch` as both `session_user` and `current_user`. The role comment, password derivation and search path still use the same tenant identity as before.
-
-The same setting works with [PostgreSQL database users](#a-role-for-each-tenant-on-postgresql). It affects only generated PostgreSQL logins. Central and administrative connections keep their original credentials. MySQL, MariaDB, SQLite, shared tables and connections using `SET ROLE` get no suffix.
+Use this with [schema logins](#a-user-for-each-tenant). The same setting works with [PostgreSQL database users](#a-role-for-each-tenant-on-postgresql). It affects only generated PostgreSQL logins. Central and administrative connections keep their original credentials. MySQL, MariaDB, SQLite, shared tables and connections using `SET ROLE` get no suffix.
 
 - Omit the setting for ordinary PostgreSQL. Laravel reads an empty environment value as unset. No route is inferred from the hostname or username. To set it in Rust, use `config.section_mut::<tenancy::PostgresConfig>().username_suffix = Some(".abc123xyz".into());` in `with_config`.
 - Use one leading dot followed by ASCII letters, digits, hyphens or underscores. Supply the literal suffix without URL encoding. Spaces, a second dot, URL delimiters and pooler selectors are refused.
@@ -268,13 +255,7 @@ The same setting works with [PostgreSQL database users](#a-role-for-each-tenant-
 
 #### Deploying on PlanetScale
 
-Use the [direct primary endpoint](https://planetscale.com/docs/postgres/connecting) on **5432** with certificate verification. PlanetScale's [PgBouncer endpoints](https://planetscale.com/docs/postgres/connecting/pgbouncer) use transaction pooling on **6432**. They cannot guarantee the same backend for session advisory locks, session identity checks and `search_path`. Use direct connections for requests, workers, migrations and teardown. Laravel Rust 0.7 accepts `sslmode=verify-full&sslrootcert=system` and doesn't implement the optional `sslnegotiation=direct` parameter.
-
-Size the [pool budget](#connections) across all processes. The example targets ten warm tenant pools per process with at most two connections each. Leave room for the central pool, workers and administrative sessions. Check the branch's actual connection limit.
-
-PlanetScale supports [roles created through SQL](https://planetscale.com/docs/postgres/connecting/roles). They don't appear in its dashboard. Check the actual provisioning login on a disposable branch. It needs to create and administer roles, comment on them, grant membership, create schemas owned by those roles, write the identity marker and acquire advisory locks. Teardown also needs to disable logins, end tenant sessions with `pg_terminate_backend` and drop the schema and role. Check membership and ownership rather than assuming a managed admin is a superuser. Never grant those administrative privileges to tenant logins.
-
-The routing tests use a local endpoint and real PostgreSQL. They do not verify PlanetScale's live proxy, TLS or managed permissions. PlanetScale currently lists [PostgreSQL 19 as a preview](https://planetscale.com/docs/postgres/cluster-configuration/versions) for testing. Confirm the supported version before deploying.
+Follow the [PlanetScale PostgreSQL guide](/guide/planetscale) to configure your branch, size tenant pools and check provisioning permissions.
 
 ## A database for each tenant
 

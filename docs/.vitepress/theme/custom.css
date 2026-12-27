@@ -167,3 +167,31 @@
 .wishlist-page .VPNavBar .divider-line {
   background-color: var(--vp-c-bg) !important;
 }
+
+/* Official artwork from https://planetscale.com/brand */
+.VPSidebar a[href$="/guide/planetscale"] .text::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.45em;
+  vertical-align: -0.12em;
+  background: url('./planetscale/mark-black.svg') center / contain no-repeat;
+}
+
+.dark .VPSidebar a[href$="/guide/planetscale"] .text::before {
+  background-image: url('./planetscale/mark-white.svg');
+}
+
+.vp-doc .ps-dark,
+.dark .vp-doc .ps-light {
+  display: none;
+}
+
+.dark .vp-doc .ps-dark {
+  display: block;
+}
+
+.vp-doc :is(.ps-light, .ps-dark) {
+  margin-bottom: 20px;
+}
