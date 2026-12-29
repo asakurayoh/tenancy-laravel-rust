@@ -16,6 +16,8 @@ Your application still needs to check that the caller can access the identified 
 
 ## How a request is identified
 
+To put your admin at `www.example.com/admin` or `admin.example.com` while tenants use `acme.example.com`, see [Choosing your application structure](/guide/central#choosing-your-application-structure).
+
 Your central domains are the hosts that serve your central application (such as your marketing site, sign-up page, and admin panel). By default, the only central domain is the host from `APP_URL`. Set `TENANCY_CENTRAL_DOMAINS` to list multiple central domains:
 
 ```ini

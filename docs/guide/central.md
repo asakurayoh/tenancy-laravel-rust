@@ -18,6 +18,72 @@ If your central app is reachable under more than one hostname (such as `www.exam
 
 Console commands, scheduled tasks, and jobs dispatched outside a tenant run in the central context by default. Inside tenant code, use [`tenancy::central`](/guide/running-as-a-tenant#reaching-the-central-database) when you need to query the central database.
 
+## Choosing your application structure
+
+You choose where your central admin lives. It can share your marketing site's host or have a subdomain of its own. Either way, your tenants can keep the same URLs.
+
+| Marketing home | Central admin | Tenant home |
+| --- | --- | --- |
+| `www.example.com` | `www.example.com/admin` | `acme.example.com` |
+| `www.example.com` | `www.example.com/app` | `acme.example.com` |
+| `www.example.com` | `admin.example.com` | `acme.example.com` |
+| `www.example.com` | `app.example.com` | `acme.example.com` |
+
+### Put the admin at a path on your marketing site
+
+For `www.example.com/admin`, you only need the apex domain and `www` as central hosts. Set [the tenant subdomain root](/guide/identification#choosing-tenant-subdomains) to `example.com` so tenants get `acme.example.com` instead of `acme.www.example.com`.
+
+```ini
+APP_URL=https://example.com
+TENANCY_CENTRAL_DOMAINS=example.com,www.example.com
+TENANCY_SUBDOMAIN_ROOTS=example.com
+```
+
+```rust
+use tenancy::http::{RequireCentral, RequireTenant};
+
+route.domain("www.example.com").middleware(RequireCentral).group(|route| {
+    route.get("/", marketing::home);
+    route.get("/admin", admin::dashboard);
+});
+
+route.get("/", workspace::home).middleware(RequireTenant);
+```
+
+For `www.example.com/app`, change `"/admin"` to `"/app"`. The configuration stays the same. These are ordinary web routes. You only need `IdentifyTenantByPath` when a path segment names a tenant.
+
+### Give the admin its own subdomain
+
+For `admin.example.com`, add that host to your central domains and give it its own route group.
+
+```ini
+APP_URL=https://example.com
+TENANCY_CENTRAL_DOMAINS=example.com,www.example.com,admin.example.com
+TENANCY_SUBDOMAIN_ROOTS=example.com
+```
+
+```rust
+use tenancy::http::{RequireCentral, RequireTenant};
+
+route.domain("www.example.com").middleware(RequireCentral).group(|route| {
+    route.get("/", marketing::home);
+});
+
+route.domain("admin.example.com").middleware(RequireCentral).group(|route| {
+    route.get("/", admin::dashboard);
+});
+
+route.get("/", workspace::home).middleware(RequireTenant);
+```
+
+For `app.example.com`, replace `admin.example.com` in both the central domains list and the route group. Both `admin` and `app` are [reserved tenant keys](/guide/identification#reserved-keys) by default. Reserving a key alone leaves that subdomain at `404`. Listing the host as central lets it serve your application.
+
+### Keep the routes separate
+
+Laravel matches the host-specific routes first. On `acme.example.com`, the remaining `/` route serves the tenant home. On the bare `example.com`, `RequireTenant` rejects it with `404`. You can redirect the bare domain to `www.example.com` if you want it to serve the marketing site too.
+
+`RequireCentral` allows any central host. Use `domain(...)` to limit a route to one of them. In both examples, `acme.example.com/admin` returns `404`. Add your usual authentication and admin authorization checks to the dashboard and every other admin route.
+
 ## Strict mode
 
 Turn strict mode on in every new application: the [installation guide](/guide/installation#turn-on-strict-mode) does, and `tenants:check` warns while it's off. By default, code with no tenant context runs against your central database. That requires the least setup, but it has a downside: if code *accidentally* loses its tenant context (for example, a job that forgot [`TenantAware`](/guide/queues)), it silently queries your central database instead. If the central database happens to have a table with the same name (such as `users`), those queries succeed against the wrong data.
