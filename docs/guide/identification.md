@@ -187,6 +187,22 @@ Any request whose host is not a central domain or a subdomain of one is passed t
 Outside `local` and `testing`, Laravel only accepts requests for `APP_URL` and its subdomains, rejecting other hosts with `400` before tenant identification runs. Add each custom domain to your [trusted hosts](https://laravel.com/rust/docs/middleware#trusting-hosts).
 :::
 
+### Mixing subdomains and custom domains
+
+You can give some tenants a custom domain while others use only their subdomain. Adding a custom domain keeps the original subdomain working.
+
+With `example.com` as your [tenant subdomain root](#choosing-tenant-subdomains), Acme and Globex can each use either address in their row. Initech needs no custom domain.
+
+| Tenant | Subdomain | Custom domain |
+| --- | --- | --- |
+| Acme | `acme.example.com` | `www.acmecorp.com` |
+| Globex | `globex.example.com` | `portal.globex.com` |
+| Initech | `initech.example.com` | None |
+
+For `acme.example.com`, the package looks up the tenant key `acme`. For `www.acmecorp.com`, your `find_by_domain` method returns the same tenant. Both addresses reach Acme’s data. To serve a route on both, use `RequireTenant` without restricting the route to a specific host. Verify ownership before assigning a custom domain and keep each hostname unique across tenants.
+
+To [generate links](/guide/files-and-urls#canonical-subdomains) with the custom domain, return it from `domain()` on the same tenant model. For example, `tenant.url("/projects")` then uses `www.acmecorp.com` for Acme. Return `None` for Initech and its links use `initech.example.com`.
+
 ## A header that names the tenant
 
 API clients calling your central domain can specify a tenant in a request header. Configure the header name with `TENANCY_HEADER`:

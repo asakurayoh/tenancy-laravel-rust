@@ -29,6 +29,8 @@ You choose where your central admin lives. It can share your marketing site's ho
 | `www.example.com` | `admin.example.com` | `acme.example.com` |
 | `www.example.com` | `app.example.com` | `acme.example.com` |
 
+In any of these layouts, you can [give tenants custom domains](/guide/identification#mixing-subdomains-and-custom-domains) and keep their subdomains working.
+
 ### Put the admin at a path on your marketing site
 
 For `www.example.com/admin`, you only need the apex domain and `www` as central hosts. Set [the tenant subdomain root](/guide/identification#choosing-tenant-subdomains) to `example.com` so tenants get `acme.example.com` instead of `acme.www.example.com`.
