@@ -3,7 +3,7 @@
 Tenancy for Laravel Rust adds multi-tenancy to a [Laravel Rust](https://laravel.com/rust/docs) application. Add the crate, register its service provider, and a single process can serve many tenants, each with its own database.
 
 ::: warning Early days
-Laravel Rust is in beta, and so is this package. These docs are written alongside the code, and a page only appears here once the feature it describes works and has tests. Multi-database tenancy with subdomain identification works today. See [Coming from stancl/tenancy](/guide/coming-from-stancl#not-here-yet) for what is still missing.
+Laravel Rust is in beta, and so is this package. These docs are written alongside the code, and a page only appears here once the feature it describes works and has tests. You can [identify tenants](/guide/identification#supported-tenant-identification-methods) by subdomain, custom domain, URL path, or API headers. See [Coming from stancl/tenancy](/guide/coming-from-stancl#not-here-yet) for what is still missing.
 :::
 
 ## Where it comes from

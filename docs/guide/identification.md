@@ -1,6 +1,18 @@
 # Tenant identification
 
-Identification is how the package decides which tenant an incoming request belongs to. The service provider installs the middleware automatically and identifies tenants by subdomain out of the box. You can also identify tenants by custom domain, API request header, `Origin` header, or URL path.
+Tenant identification determines which tenant an incoming request belongs to. The service provider installs the middleware automatically.
+
+## Supported tenant identification methods
+
+| Method | Example | How to enable it |
+| --- | --- | --- |
+| [Subdomain](#how-a-request-is-identified) | `acme.example.com` | Enabled by default |
+| [Custom domain](#a-domain-of-the-tenant-s-own) | `acme.com` | Implement `find_by_domain` on your tenant model |
+| [URL path](#a-path-that-names-the-tenant) | `example.com/acme/projects` | Add `IdentifyTenantByPath` to the routes |
+| [Request header](#a-header-that-names-the-tenant) | `X-Tenant: acme` | Set `TENANCY_HEADER=X-Tenant` (`api` routes only) |
+| [Origin header](#the-page-that-made-the-request) | `Origin: https://acme.com` | Set `TENANCY_ORIGIN=true` (`api` routes only) |
+
+Your application still needs to check that the caller can access the identified tenant.
 
 ## How a request is identified
 
@@ -17,7 +29,7 @@ With `example.com` configured as a central domain:
 | `example.com` | Central |
 | `acme.example.com` (where `acme` is a tenant) | The `acme` tenant |
 | `nobody.example.com` (where `nobody` is not a tenant) | Rejected with `404` |
-| Any other host | The tenant that owns the domain (if you [store custom domains](#a-domain-of-the-tenants-own)), or `404` |
+| Any other host | The tenant that owns the domain (if you [store custom domains](#a-domain-of-the-tenant-s-own)), or `404` |
 
 An unknown subdomain never falls through to your central routes.
 
@@ -68,7 +80,7 @@ Call `.clear()` instead of `.retain(..)` to empty the list and reserve no keys f
 
 ### How reserved keys behave
 
-A request that names a reserved key by subdomain, path, or header returns `404` before any database lookup. Custom domains matched through [`find_by_domain`](#a-domain-of-the-tenants-own) are not affected.
+A request that names a reserved key by subdomain, path, or header returns `404` before any database lookup. Custom domains matched through [`find_by_domain`](#a-domain-of-the-tenant-s-own) are not affected.
 
 Reserved does not mean central. A reserved host that is not listed in `TENANCY_CENTRAL_DOMAINS` returns `404` and never runs your central application. If your app serves `api.example.com`, list it in `TENANCY_CENTRAL_DOMAINS`, which routes that host to your central app and reserves `api`.
 
@@ -197,7 +209,7 @@ A frontend hosted on a tenant's domain (such as a single-page app at `acme.com`)
 TENANCY_ORIGIN=true
 ```
 
-With this enabled, an `api` request to your central domain from `https://acme.com` runs as the tenant that owns `acme.com`. The origin's host is matched the same way a request host is: either as a subdomain of a central domain or through [`find_by_domain`](#a-domain-of-the-tenants-own).
+With this enabled, an `api` request to your central domain from `https://acme.com` runs as the tenant that owns `acme.com`. The origin's host is matched the same way a request host is: either as a subdomain of a central domain or through [`find_by_domain`](#a-domain-of-the-tenant-s-own).
 
 | `Origin` header | Runs as |
 | --- | --- |
@@ -230,6 +242,16 @@ route.prefix("/{tenant}").middleware(IdentifyTenantByPath).group(|route| {
 ```
 
 The middleware reads the `{tenant}` route parameter and returns `404` if no matching tenant exists. Handlers inside the group still receive `tenant` as a route parameter.
+
+You can put a fixed segment before `{tenant}` to keep tenant URLs separate from central routes. For the same projects route, choose the prefix that fits your application.
+
+| Route prefix | URL for `acme` |
+| --- | --- |
+| `/{tenant}` | `/acme/projects` |
+| `/t/{tenant}` | `/t/acme/projects` |
+| `/tenant/{tenant}` | `/tenant/acme/projects` |
+
+If you use `/{tenant}`, [reserve keys](#reserved-keys) that would conflict with your central routes.
 
 Place `IdentifyTenantByPath` ahead of any other route middleware such as `Authenticate`. Middleware that runs before it runs in the central context.
 
