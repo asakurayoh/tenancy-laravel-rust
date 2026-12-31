@@ -198,7 +198,7 @@ Compare this package with [Tenancy for Laravel v4](https://v4.tenancyforlaravel.
 | By subdomain | ✅ | ✅ | ✅ | ✅ | Enabled automatically. Choose eligible roots with `TENANCY_SUBDOMAIN_ROOTS`. |
 | By custom domain | ✅ | ✅ | ✅ | ✅ | [`find_by_domain`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/identification#a-domain-of-the-tenant-s-own) |
 | Single-domain tenants | ✅ | ✅ | ✅ | ✅ | |
-| By URL path | ✅ | ✅ | ✅ | ✅ | [`IdentifyTenantByPath`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/identification#a-path-that-names-the-tenant) |
+| By URL path | ✅ | ✅ | ✅ | ✅ | [`IdentifyTenantByPath`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/identification#a-path-that-names-the-tenant), by key or your own [`find_by_path`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/identification#a-path-that-isn-t-the-key) |
 | By request header | ✅ | ✅ | ✅ | ✅ | [`TENANCY_HEADER`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/identification#a-header-that-names-the-tenant) (`api` routes only) |
 | By cookie or query string | ➖ | ✅ | 🟡 | ✅ | Skipped here (cookies risk cross-tenant hijacking; use a [header](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/identification#a-header-that-names-the-tenant)); jonobuilds supports query strings only. Tenantry supports both |
 | By `Origin` header | ✅ | ✅ | ✅ | ✅ | [`TENANCY_ORIGIN`](https://sitefinitysteve.github.io/tenancy-laravel-rust/guide/identification#the-page-that-made-the-request) (`api` routes only) |
